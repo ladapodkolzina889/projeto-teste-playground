@@ -14,7 +14,225 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      appointments: {
+        Row: {
+          appointment_date: string
+          client_id: string
+          created_at: string
+          id: string
+          is_home_visit: boolean | null
+          pet_id: string
+          service_id: string
+          status: string | null
+          symptoms_notes: string | null
+          visit_address: string | null
+        }
+        Insert: {
+          appointment_date: string
+          client_id: string
+          created_at?: string
+          id?: string
+          is_home_visit?: boolean | null
+          pet_id: string
+          service_id: string
+          status?: string | null
+          symptoms_notes?: string | null
+          visit_address?: string | null
+        }
+        Update: {
+          appointment_date?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          is_home_visit?: boolean | null
+          pet_id?: string
+          service_id?: string
+          status?: string | null
+          symptoms_notes?: string | null
+          visit_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      medical_records: {
+        Row: {
+          appointment_id: string | null
+          created_at: string
+          date_administered: string
+          description: string | null
+          file_url: string | null
+          id: string
+          next_due_date: string | null
+          pet_id: string
+          record_type: string | null
+          title: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string
+          date_administered: string
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          next_due_date?: string | null
+          pet_id: string
+          record_type?: string | null
+          title: string
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string
+          date_administered?: string
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          next_due_date?: string | null
+          pet_id?: string
+          record_type?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medical_records_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medical_records_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pets: {
+        Row: {
+          birth_date: string | null
+          breed: string | null
+          created_at: string
+          id: string
+          microchip: string | null
+          name: string
+          notes: string | null
+          owner_id: string
+          photo_url: string | null
+          species: string
+          weight: number | null
+        }
+        Insert: {
+          birth_date?: string | null
+          breed?: string | null
+          created_at?: string
+          id?: string
+          microchip?: string | null
+          name: string
+          notes?: string | null
+          owner_id: string
+          photo_url?: string | null
+          species: string
+          weight?: number | null
+        }
+        Update: {
+          birth_date?: string | null
+          breed?: string | null
+          created_at?: string
+          id?: string
+          microchip?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          photo_url?: string | null
+          species?: string
+          weight?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          role: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id: string
+          phone?: string | null
+          role?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          role?: string | null
+        }
+        Relationships: []
+      }
+      services: {
+        Row: {
+          description: string | null
+          duration_minutes: number | null
+          id: string
+          name: string
+          price: number | null
+        }
+        Insert: {
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          name: string
+          price?: number | null
+        }
+        Update: {
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          name?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
