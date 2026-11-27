@@ -209,6 +209,44 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_blocks: {
+        Row: {
+          created_at: string
+          created_by: string
+          ends_at: string
+          id: string
+          reason: string | null
+          starts_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          ends_at: string
+          id?: string
+          reason?: string | null
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          ends_at?: string
+          id?: string
+          reason?: string | null
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_blocks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           description: string | null
@@ -259,7 +297,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      book_appointment: {
+        Args: {
+          p_appointment_date: string
+          p_pet_id: string
+          p_service_id: string
+          p_symptoms_notes?: string
+          p_visit_address?: string
+        }
+        Returns: string
+      }
+      cancel_appointment: {
+        Args: { p_appointment_id: string }
+        Returns: undefined
+      }
+      get_available_slots: {
+        Args: { p_day: string; p_service_id: string }
+        Returns: {
+          slot_start: string
+        }[]
+      }
     }
     Enums: {
       app_role: "client" | "vet"
