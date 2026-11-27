@@ -1,9 +1,17 @@
 import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import type {
+  AppointmentStatus,
+  ClientAppointment,
+  RecordType,
+  VetAppointment,
+  VetPet,
+} from "@/lib/clinic";
 
 async function isVet(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase
@@ -12,75 +20,252 @@ async function isVet(supabase: SupabaseClient<Database>, userId: string) {
     .eq("user_id", userId)
     .eq("role", "vet")
     .maybeSingle();
-  if (error) throw new Error("Não foi possível validar as permissões");
+  if (error) throw new Error("Não foi possível validar as permissões.");
   return data?.role === "vet";
 }
 
-export const getClientDashboard = createServerFn({ method: "GET" })
+async function requireVet(supabase: SupabaseClient<Database>, userId: string) {
+  if (!(await isVet(supabase, userId))) throw new Error("Acesso reservado a veterinários.");
+}
+
+function databaseMessage(error: { message: string; code?: string }, fallback: string) {
+  const safeMessages = [
+    "Este horário já não está disponível.",
+    "Este horário está bloqueado pela clínica.",
+    "Indique a morada para a consulta ao domicílio.",
+    "A hora escolhida está fora do horário de atendimento.",
+    "As consultas começam à hora certa ou à meia hora.",
+    "Escolha uma data e hora futuras.",
+    "Só é possível cancelar consultas futuras.",
+    "Esta marcação já não pode ser cancelada.",
+    "Existem consultas neste período. Cancele-as antes de bloquear o horário.",
+    "Já existe um bloqueio neste período.",
+    "O fim do bloqueio deve ser posterior ao início.",
+    "Escolha um horário futuro para bloquear.",
+  ];
+  const message = safeMessages.find((candidate) => error.message.includes(candidate));
+  if (message) return new Error(message);
+  console.error(error);
+  return new Error(fallback);
+}
+
+const petInput = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Indique o nome.").max(80),
+  species: z.string().trim().min(1, "Indique a espécie.").max(80),
+  breed: z.string().trim().max(120),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")),
+  weight: z.number().finite().positive().max(1000).nullable(),
+  microchip: z.string().trim().max(80),
+  photoUrl: z.string().url().max(2000).or(z.literal("")),
+});
+
+const bookingInput = z.object({
+  petId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  appointmentDate: z.string().datetime({ offset: true }),
+  visitAddress: z.string().trim().max(500),
+  symptomsNotes: z.string().trim().max(2000),
+});
+
+const statusInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["pending", "confirmed", "completed", "cancelled"]),
+});
+
+const blockInput = z.object({
+  startsAt: z.string().datetime({ offset: true }),
+  endsAt: z.string().datetime({ offset: true }),
+  reason: z.string().trim().max(300),
+});
+
+const recordInput = z.object({
+  petId: z.string().uuid(),
+  recordType: z.enum(["vaccine", "deworming", "disease", "surgery", "exam"]),
+  title: z.string().trim().min(1, "Indique o título.").max(160),
+  description: z.string().trim().max(4000),
+  dateAdministered: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  nextDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")),
+  fileUrl: z.string().url().max(2000).or(z.literal("")),
+});
+
+export const getClientPortal = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     if (await isVet(supabase, userId)) throw redirect({ to: "/veterinario" });
 
-    const now = new Date().toISOString();
-    const [profileResult, petsResult, appointmentsResult] = await Promise.all([
-      supabase.from("profiles").select("full_name, email, phone").eq("id", userId).single(),
-      supabase.from("pets").select("id", { count: "exact", head: true }),
+    const [profile, pets, records, appointments, services] = await Promise.all([
+      supabase.from("profiles").select("full_name, email, phone, address").eq("id", userId).single(),
+      supabase.from("pets").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("medical_records").select("*").order("date_administered", { ascending: false }).limit(500),
       supabase
         .from("appointments")
-        .select("id, appointment_date, status, is_home_visit, pets(name), services(name)")
-        .gte("appointment_date", now)
-        .order("appointment_date", { ascending: true })
-        .limit(5),
+        .select("*, pets(name), services(name, duration_minutes)")
+        .order("appointment_date", { ascending: false })
+        .limit(300),
+      supabase.from("services").select("*").order("name", { ascending: true }).limit(100),
     ]);
 
-    if (profileResult.error || petsResult.error || appointmentsResult.error) {
-      console.error(profileResult.error ?? petsResult.error ?? appointmentsResult.error);
-      throw new Error("Não foi possível carregar a área de cliente");
-    }
+    const error = profile.error ?? pets.error ?? records.error ?? appointments.error ?? services.error;
+    if (error) throw databaseMessage(error, "Não foi possível carregar a área de cliente.");
 
     return {
-      profile: profileResult.data,
-      petsCount: petsResult.count ?? 0,
-      appointments: appointmentsResult.data,
+      profile: profile.data!,
+      pets: pets.data ?? [],
+      records: records.data ?? [],
+      appointments: (appointments.data ?? []) as ClientAppointment[],
+      services: services.data ?? [],
     };
   });
 
-export const getVetDashboard = createServerFn({ method: "GET" })
+export const savePet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(petInput)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    if (await isVet(supabase, userId)) throw new Error("Use a ficha clínica para gerir pacientes.");
+
+    const values = {
+      name: data.name,
+      species: data.species,
+      breed: data.breed || null,
+      birth_date: data.birthDate || null,
+      weight: data.weight,
+      microchip: data.microchip || null,
+      photo_url: data.photoUrl || null,
+    };
+
+    const result = data.id
+      ? await supabase.from("pets").update(values).eq("id", data.id).eq("owner_id", userId).select("id").single()
+      : await supabase.from("pets").insert({ ...values, owner_id: userId }).select("id").single();
+
+    if (result.error) throw databaseMessage(result.error, "Não foi possível guardar o animal.");
+    return result.data;
+  });
+
+export const getAvailableSlots = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ serviceId: z.string().uuid(), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+  .handler(async ({ data, context }) => {
+    const { data: slots, error } = await context.supabase.rpc("get_available_slots", {
+      p_service_id: data.serviceId,
+      p_day: data.day,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível consultar os horários disponíveis.");
+    return (slots ?? []).map((slot) => slot.slot_start);
+  });
+
+export const bookAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(bookingInput)
+  .handler(async ({ data, context }) => {
+    const { data: id, error } = await context.supabase.rpc("book_appointment", {
+      p_pet_id: data.petId,
+      p_service_id: data.serviceId,
+      p_appointment_date: data.appointmentDate,
+      p_visit_address: data.visitAddress,
+      p_symptoms_notes: data.symptomsNotes,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível concluir a marcação.");
+    return { id };
+  });
+
+export const cancelAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("cancel_appointment", { p_appointment_id: data.id });
+    if (error) throw databaseMessage(error, "Não foi possível cancelar a marcação.");
+    return { ok: true };
+  });
+
+export const getVetPortal = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     if (!(await isVet(supabase, userId))) throw redirect({ to: "/cliente" });
 
-    const now = new Date().toISOString();
-    const [profileResult, petsResult, servicesResult, appointmentsResult] = await Promise.all([
+    const [profile, pets, records, appointments, blocks] = await Promise.all([
       supabase.from("profiles").select("full_name, email").eq("id", userId).single(),
-      supabase.from("pets").select("id", { count: "exact", head: true }),
-      supabase.from("services").select("id", { count: "exact", head: true }),
+      supabase
+        .from("pets")
+        .select("*, profiles!pets_owner_id_fkey(full_name, email, phone)")
+        .order("name", { ascending: true })
+        .limit(300),
+      supabase.from("medical_records").select("*").order("date_administered", { ascending: false }).limit(500),
       supabase
         .from("appointments")
-        .select("id, appointment_date, status, pets(name), services(name), profiles(full_name)")
-        .gte("appointment_date", now)
+        .select("*, pets(name, species, photo_url), services(name, duration_minutes), profiles!appointments_client_id_fkey(full_name, email, phone)")
         .order("appointment_date", { ascending: true })
-        .limit(8),
+        .limit(500),
+      supabase.from("schedule_blocks").select("*").order("starts_at", { ascending: true }).limit(300),
     ]);
 
-    if (
-      profileResult.error ||
-      petsResult.error ||
-      servicesResult.error ||
-      appointmentsResult.error
-    ) {
-      console.error(
-        profileResult.error ?? petsResult.error ?? servicesResult.error ?? appointmentsResult.error,
-      );
-      throw new Error("Não foi possível carregar a área clínica");
-    }
+    const error = profile.error ?? pets.error ?? records.error ?? appointments.error ?? blocks.error;
+    if (error) throw databaseMessage(error, "Não foi possível carregar a área clínica.");
 
     return {
-      profile: profileResult.data,
-      petsCount: petsResult.count ?? 0,
-      servicesCount: servicesResult.count ?? 0,
-      appointments: appointmentsResult.data,
+      profile: profile.data!,
+      pets: (pets.data ?? []) as VetPet[],
+      records: records.data ?? [],
+      appointments: (appointments.data ?? []) as VetAppointment[],
+      blocks: blocks.data ?? [],
     };
+  });
+
+export const updateAppointmentStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(statusInput)
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase
+      .from("appointments")
+      .update({ status: data.status as AppointmentStatus })
+      .eq("id", data.id);
+    if (error) throw databaseMessage(error, "Não foi possível alterar o estado da consulta.");
+    return { ok: true };
+  });
+
+export const createScheduleBlock = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(blockInput)
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.from("schedule_blocks").insert({
+      starts_at: data.startsAt,
+      ends_at: data.endsAt,
+      reason: data.reason || null,
+      created_by: context.userId,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível bloquear o horário.");
+    return { ok: true };
+  });
+
+export const deleteScheduleBlock = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.from("schedule_blocks").delete().eq("id", data.id);
+    if (error) throw databaseMessage(error, "Não foi possível remover o bloqueio.");
+    return { ok: true };
+  });
+
+export const addMedicalRecord = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(recordInput)
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.from("medical_records").insert({
+      pet_id: data.petId,
+      record_type: data.recordType as RecordType,
+      title: data.title,
+      description: data.description || null,
+      date_administered: data.dateAdministered,
+      next_due_date: data.nextDueDate || null,
+      file_url: data.fileUrl || null,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível adicionar o registo clínico.");
+    return { ok: true };
   });

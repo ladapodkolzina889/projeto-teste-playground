@@ -78,7 +78,11 @@ function HomePage() {
   const { data: services } = useSuspenseQuery(servicesQuery);
   const { user, role } = useAuth();
   const accountPath = destinationForRole(role);
-  const bookingPath = user ? accountPath : "/registo";
+  const bookingLink = !user
+    ? ({ to: "/registo" } as const)
+    : role === "vet"
+      ? ({ to: "/veterinario" } as const)
+      : ({ to: "/cliente", search: { section: "booking" } } as const);
 
   return (
     <div className="min-h-screen bg-background">
@@ -110,7 +114,7 @@ function HomePage() {
                   size="lg"
                   className="h-13 rounded-full px-7 text-base"
                 >
-                  <Link to={bookingPath}>
+                  <Link {...bookingLink}>
                     Marcar consulta <ArrowUpRight />
                   </Link>
                 </Button>
@@ -269,7 +273,7 @@ function HomePage() {
                 cuidados do seu animal.
               </p>
               <Button asChild variant="secondary" size="lg" className="mt-8 rounded-full px-7">
-                <Link to={bookingPath}>
+                <Link {...bookingLink}>
                   Começar agora <ArrowUpRight />
                 </Link>
               </Button>
