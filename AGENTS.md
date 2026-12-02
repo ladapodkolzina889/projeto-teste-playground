@@ -34,3 +34,5 @@ use the editor.
 ## Architecture
 
 - Keep Supabase Auth, TanStack server functions, and RLS as the access boundary; authorization roles live in `user_roles`, never the editable `profiles.role` field, so clients cannot grant themselves veterinary access.
+- Public (signed-out) availability reads go only through `getPublicAvailability` in `src/lib/availability.functions.ts`, which calls the service-role-only `get_public_availability` RPC; never grant `anon` access to appointment or schedule tables, so no patient data can leak.
+- All slot calculations must come from `private.compute_slots`; the signed-in and public availability functions only wrap it, so the two never diverge.

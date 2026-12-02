@@ -10,4 +10,6 @@
 - [x] Criar pesquisa de pacientes e novos registos clínicos com anexos.
 - [x] Proteger storage e validar conflitos/permissões na base de dados.
 - [x] Testar regras e fluxos completos no navegador.
-- [ ] Substituir nome/contactos provisórios quando o utilizador confirmar (aguarda resposta).
+- [x] Calendário público, fase 1: consulta de disponibilidade sem sessão (só data, hora e estado).
+- [ ] Calendário público, fase 2: calendário visível na página pública e passagem para o início de sessão (aguarda pedido).
+- [ ] Substituir o nome provisório VitaVet por VetCuidar e confirmar contactos (aguarda confirmação).

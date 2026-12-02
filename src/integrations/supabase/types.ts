@@ -324,6 +324,13 @@ export type Database = {
           slot_start: string
         }[]
       }
+      get_public_availability: {
+        Args: { p_from: string; p_service_id: string; p_to: string }
+        Returns: {
+          slot_start: string
+          status: string
+        }[]
+      }
     }
     Enums: {
       app_role: "client" | "vet"
