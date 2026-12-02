@@ -27,6 +27,7 @@ export type Database = {
           symptoms_notes: string | null
           visit_address: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_date: string
           client_id: string
@@ -88,6 +89,7 @@ export type Database = {
           record_type: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: string | null
           created_at?: string
@@ -143,6 +145,7 @@ export type Database = {
           species: string
           weight: number | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           breed?: string | null
@@ -189,6 +192,7 @@ export type Database = {
           phone: string | null
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -219,6 +223,7 @@ export type Database = {
           starts_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -255,6 +260,7 @@ export type Database = {
           name: string
           price: number | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           duration_minutes?: number | null
@@ -278,6 +284,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
