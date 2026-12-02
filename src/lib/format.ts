@@ -87,3 +87,21 @@ export function lisbonDateTimeToIso(date: string, time: string) {
   }
   return result.toISOString();
 }
+
+export function formatLongDateKey(value: string) {
+  return new Intl.DateTimeFormat("pt-PT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T12:00:00Z`));
+}
+
+export function formatMonthKey(value: string) {
+  return new Intl.DateTimeFormat("pt-PT", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}-01T12:00:00Z`));
+}

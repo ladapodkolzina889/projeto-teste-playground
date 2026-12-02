@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { authErrorMessage, destinationForRole } from "@/lib/auth";
+import { readPendingBooking } from "@/lib/pending-booking";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Introduza um email válido."),
@@ -75,7 +76,12 @@ function LoginPage() {
       return;
     }
 
-    await navigate({ to: destinationForRole(vetRole?.role === "vet" ? "vet" : "client") });
+    const isVet = vetRole?.role === "vet";
+    if (!isVet && readPendingBooking()) {
+      await navigate({ to: "/cliente", search: { section: "booking" } });
+      return;
+    }
+    await navigate({ to: destinationForRole(isVet ? "vet" : "client") });
   };
 
   return (

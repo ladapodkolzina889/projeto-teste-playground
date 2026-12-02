@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -9,11 +9,12 @@ import {
   Clock3,
   Home,
   PawPrint,
+  Plus,
   Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { SectionHeading } from "@/components/client-pets";
+import { PetFormDialog, SectionHeading } from "@/components/client-pets";
 import { PetAvatar } from "@/components/pet-file";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,10 +22,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { bookAppointment, getAvailableSlots } from "@/lib/dashboard.functions";
 import { isHomeVisitService, type Pet, type Service } from "@/lib/clinic";
-import { formatAppointmentTime, todayDateKey } from "@/lib/format";
+import { appointmentDateKey, formatAppointmentTime, formatLongDateKey, todayDateKey } from "@/lib/format";
+import { clearPendingBooking, readPendingBooking } from "@/lib/pending-booking";
 import { cn } from "@/lib/utils";
 
 const steps = ["Animal", "Serviço", "Data e hora", "Detalhes"];
+
+const sameInstant = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
+
+class SlotTakenError extends Error {}
 
 export function ClientBooking({
   pets,
@@ -37,11 +43,18 @@ export function ClientBooking({
   defaultAddress: string | null;
   onBooked: () => void;
 }) {
+  // Vaga escolhida no calendário público antes de iniciar sessão (rota sem renderização no servidor).
+  const [preselected] = useState(() => {
+    const pending = readPendingBooking();
+    return pending && services.some((item) => item.id === pending.serviceId) ? pending : null;
+  });
   const [step, setStep] = useState(0);
   const [petId, setPetId] = useState("");
-  const [serviceId, setServiceId] = useState("");
-  const [day, setDay] = useState("");
-  const [slot, setSlot] = useState("");
+  const [serviceId, setServiceId] = useState(preselected?.serviceId ?? "");
+  const [day, setDay] = useState(preselected ? appointmentDateKey(preselected.slot) : "");
+  const [slot, setSlot] = useState(preselected?.slot ?? "");
+  const [slotTaken, setSlotTaken] = useState(false);
+  const [addingPet, setAddingPet] = useState(false);
   const [visitAddress, setVisitAddress] = useState(defaultAddress ?? "");
   const [symptoms, setSymptoms] = useState("");
   const queryClient = useQueryClient();
@@ -60,9 +73,15 @@ export function ClientBooking({
   });
 
   const mutation = useMutation({
-    mutationFn: () => book({ data: { petId, serviceId, appointmentDate: slot, visitAddress, symptomsNotes: symptoms } }),
+    mutationFn: async () => {
+      // Verifica de novo a vaga imediatamente antes de gravar; a base de dados volta a validar.
+      const fresh = await fetchSlots({ data: { serviceId, day } });
+      if (!fresh.some((time) => sameInstant(time, slot))) throw new SlotTakenError();
+      return book({ data: { petId, serviceId, appointmentDate: slot, visitAddress, symptomsNotes: symptoms } });
+    },
     onSuccess: async () => {
       toast.success("Consulta marcada. Pode acompanhá-la nas suas marcações.");
+      clearPendingBooking();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["client-portal"] }),
         queryClient.invalidateQueries({ queryKey: ["available-slots"] }),
@@ -77,11 +96,28 @@ export function ClientBooking({
       onBooked();
     },
     onError: async (error) => {
-      toast.error(error.message);
-      setSlot("");
+      if (!(error instanceof SlotTakenError)) toast.error(error.message);
+      // A lista atualizada decide: se a vaga já não existir, o aviso abaixo trata do resto.
       await queryClient.invalidateQueries({ queryKey: ["available-slots", serviceId, day] });
     },
   });
+
+  // Se a hora escolhida deixou de estar livre, avisa e volta ao passo de data e hora.
+  const freshSlots = slotsQuery.isFetching ? undefined : slotsQuery.data;
+  const mutationBusy = mutation.isPending;
+  useEffect(() => {
+    if (!slot || !freshSlots || mutationBusy) return;
+    if (freshSlots.some((time) => sameInstant(time, slot))) return;
+    clearPendingBooking();
+    setSlot("");
+    setSlotTaken(true);
+    setStep(2);
+  }, [freshSlots, mutationBusy, slot]);
+
+  const chosenSlotSummary =
+    serviceId && day && slot
+      ? `${services.find((item) => item.id === serviceId)?.name ?? "Serviço"} · ${formatLongDateKey(day)} às ${formatAppointmentTime(slot)}`
+      : "";
 
   const canContinue = useMemo(() => {
     if (step === 0) return Boolean(petId);
@@ -98,7 +134,10 @@ export function ClientBooking({
           <PawPrint className="mx-auto size-10 text-secondary" />
           <h2 className="mt-4 text-xl font-extrabold text-primary">Comece por adicionar um pet</h2>
           <p className="mt-2 text-sm text-muted-foreground">Precisa de ter pelo menos um animal registado antes de marcar.</p>
+          {chosenSlotSummary ? <p className="mt-4 text-sm font-bold text-primary">A sua vaga fica guardada: {chosenSlotSummary}</p> : null}
+          <Button variant="secondary" className="mt-6 rounded-full" onClick={() => setAddingPet(true)}><Plus /> Adicionar animal</Button>
         </div>
+        {addingPet ? <PetFormDialog pet={null} onClose={() => setAddingPet(false)} /> : null}
       </section>
     );
   }
@@ -106,6 +145,11 @@ export function ClientBooking({
   return (
     <section>
       <SectionHeading eyebrow="Nova marcação" title="Marcar Consulta" description="Quatro passos simples para escolher o cuidado certo e uma vaga disponível." />
+      {preselected && chosenSlotSummary && step < 2 ? (
+        <p className="mt-6 flex items-start gap-3 rounded-2xl border border-secondary/50 bg-secondary/10 p-4 text-sm font-bold text-primary">
+          <CalendarCheck className="mt-0.5 size-5 shrink-0 text-secondary" /> <span>Vaga escolhida no calendário: {chosenSlotSummary}</span>
+        </p>
+      ) : null}
       <ol className="mt-8 grid grid-cols-4 gap-2" aria-label="Passos da marcação">
         {steps.map((label, index) => (
           <li key={label} className="min-w-0">
@@ -133,7 +177,7 @@ export function ClientBooking({
           <StepContent title="Que cuidado precisa?" description="A duração do serviço determina as vagas apresentadas.">
             <div className="grid gap-3 sm:grid-cols-2">
               {services.map((item) => (
-                <ChoiceButton key={item.id} selected={serviceId === item.id} onClick={() => { setServiceId(item.id); setSlot(""); }} ariaLabel={`Escolher ${item.name}`}>
+                <ChoiceButton key={item.id} selected={serviceId === item.id} onClick={() => { if (item.id !== serviceId) { setServiceId(item.id); setSlot(""); setSlotTaken(false); } }} ariaLabel={`Escolher ${item.name}`}>
                   <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary"><Stethoscope className="size-5" /></span>
                   <span className="min-w-0"><strong className="block text-primary">{item.name}</strong><span className="text-xs text-muted-foreground">{item.duration_minutes ?? 30} minutos{item.name === "Domicílios" ? " · ao domicílio" : ""}</span></span>
                 </ChoiceButton>
@@ -144,9 +188,14 @@ export function ClientBooking({
 
         {step === 2 ? (
           <StepContent title="Quando fica consigo?" description="Só mostramos horários livres para toda a duração do serviço.">
+            {slotTaken ? (
+              <p role="alert" className="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-semibold text-destructive">
+                Este horário foi ocupado entretanto. Escolha outra hora disponível.
+              </p>
+            ) : null}
             <div className="max-w-xs">
               <Label htmlFor="booking-day">Data</Label>
-              <Input id="booking-day" className="mt-2" type="date" min={todayDateKey()} value={day} onChange={(event) => { setDay(event.target.value); setSlot(""); }} />
+              <Input id="booking-day" className="mt-2" type="date" min={todayDateKey()} value={day} onChange={(event) => { setDay(event.target.value); setSlot(""); setSlotTaken(false); }} />
             </div>
             {day ? (
               <div className="mt-6">
@@ -159,7 +208,7 @@ export function ClientBooking({
                 {slotsQuery.data?.length ? (
                   <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
                     {slotsQuery.data.map((time) => (
-                      <button key={time} type="button" aria-pressed={slot === time} onClick={() => setSlot(time)} className={cn("flex min-h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-bold transition", slot === time ? "border-secondary bg-secondary text-secondary-foreground" : "bg-background text-primary hover:border-secondary hover:bg-accent")}>
+                      <button key={time} type="button" aria-pressed={Boolean(slot) && sameInstant(slot, time)} onClick={() => { setSlot(time); setSlotTaken(false); }} className={cn("flex min-h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-bold transition", slot && sameInstant(slot, time) ? "border-secondary bg-secondary text-secondary-foreground" : "bg-background text-primary hover:border-secondary hover:bg-accent")}>
                         <Clock3 className="size-4" /> {formatAppointmentTime(time)}
                       </button>
                     ))}
@@ -186,7 +235,7 @@ export function ClientBooking({
         <div className="mt-8 flex items-center justify-between gap-3 border-t pt-5">
           <Button variant="outline" disabled={step === 0 || mutation.isPending} onClick={() => setStep((current) => Math.max(0, current - 1))}><ArrowLeft /> Anterior</Button>
           {step < 3 ? (
-            <Button variant="secondary" disabled={!canContinue} onClick={() => setStep((current) => Math.min(3, current + 1))}>Continuar <ArrowRight /></Button>
+            <Button variant="secondary" disabled={!canContinue} onClick={() => setStep((current) => (current === 0 && serviceId && day && slot ? 3 : Math.min(3, current + 1)))}>Continuar <ArrowRight /></Button>
           ) : (
             <Button variant="secondary" disabled={!canContinue || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? "A marcar…" : <><Check /> Confirmar marcação</>}</Button>
           )}

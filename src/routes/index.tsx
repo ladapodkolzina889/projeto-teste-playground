@@ -24,11 +24,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { PublicBookingCalendar } from "@/components/public-booking-calendar";
 import { SiteHeader } from "@/components/site-header";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
-import { destinationForRole } from "@/lib/auth";
 import { getPublicServices } from "@/lib/services.functions";
 
 const servicesQuery = queryOptions({
@@ -76,13 +75,7 @@ function serviceIcon(name: string): LucideIcon {
 
 function HomePage() {
   const { data: services } = useSuspenseQuery(servicesQuery);
-  const { user, role } = useAuth();
-  const accountPath = destinationForRole(role);
-  const bookingLink = !user
-    ? ({ to: "/registo" } as const)
-    : role === "vet"
-      ? ({ to: "/veterinario" } as const)
-      : ({ to: "/cliente", search: { section: "booking" } } as const);
+  const bookingLink = { to: "/", hash: "agendar" } as const;
 
   return (
     <div className="min-h-screen bg-background">
@@ -258,6 +251,8 @@ function HomePage() {
             )}
           </div>
         </section>
+
+        <PublicBookingCalendar services={services} />
 
         <section id="contactos" className="scroll-mt-24 py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-primary md:grid-cols-[1fr_0.9fr]">

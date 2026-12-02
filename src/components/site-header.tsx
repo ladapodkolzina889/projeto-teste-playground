@@ -11,11 +11,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user, role } = useAuth();
   const accountPath = destinationForRole(role);
-  const bookingLink = !user
-    ? ({ to: "/registo" } as const)
-    : role === "vet"
-      ? ({ to: "/veterinario" } as const)
-      : ({ to: "/cliente", search: { section: "booking" } } as const);
+  const bookingLink = { to: "/", hash: "agendar" } as const;
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
@@ -84,7 +80,7 @@ export function SiteHeader() {
                 <Link to={user ? accountPath : "/auth"}>{user ? "A minha área" : "Entrar"}</Link>
               </Button>
               <Button asChild variant="secondary" className="rounded-full">
-                <Link {...bookingLink}>Marcar consulta</Link>
+                <Link {...bookingLink} onClick={() => setOpen(false)}>Marcar consulta</Link>
               </Button>
             </div>
           </nav>

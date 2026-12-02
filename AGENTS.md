@@ -36,3 +36,5 @@ use the editor.
 - Keep Supabase Auth, TanStack server functions, and RLS as the access boundary; authorization roles live in `user_roles`, never the editable `profiles.role` field, so clients cannot grant themselves veterinary access.
 - Public (signed-out) availability reads go only through `getPublicAvailability` in `src/lib/availability.functions.ts`, which calls the service-role-only `get_public_availability` RPC; never grant `anon` access to appointment or schedule tables, so no patient data can leak.
 - All slot calculations must come from `private.compute_slots`; the signed-in and public availability functions only wrap it, so the two never diverge.
+- A slot chosen before sign-in travels only through `src/lib/pending-booking.ts` (browser storage, no personal data, short expiry) and is always re-checked with the authenticated availability call before `book_appointment`, so a stale choice can never be booked.
+- Day and slot state labels for the public calendar come from `dayStatus`/`slotState` in `src/lib/availability.ts`; components never recompute them, so the calendar and the hours dialog stay consistent.

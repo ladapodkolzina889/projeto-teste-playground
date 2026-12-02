@@ -11,5 +11,5 @@
 - [x] Proteger storage e validar conflitos/permissões na base de dados.
 - [x] Testar regras e fluxos completos no navegador.
 - [x] Calendário público, fase 1: consulta de disponibilidade sem sessão (só data, hora e estado).
-- [ ] Calendário público, fase 2: calendário visível na página pública e passagem para o início de sessão (aguarda pedido).
+- [ ] Calendário público, fase 2: secção "Agende a sua consulta", janela de horários, entrada/registo com vaga preservada e nova verificação antes de confirmar.
 - [ ] Substituir o nome provisório VitaVet por VetCuidar e confirmar contactos (aguarda confirmação).

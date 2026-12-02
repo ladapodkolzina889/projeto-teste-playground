@@ -27,3 +27,68 @@ export function availabilityRangeError(from: string, to: string, today: string) 
   }
   return null;
 }
+
+export type SlotState = "available" | "busy" | "past";
+export type DayStatus = "available" | "partial" | "full" | "closed";
+
+export const slotStateLabels: Record<SlotState, string> = {
+  available: "Disponível",
+  busy: "Ocupado",
+  past: "Indisponível",
+};
+
+export const dayStatusLabels: Record<DayStatus, string> = {
+  available: "Disponível",
+  partial: "Parcialmente ocupado",
+  full: "Sem vagas",
+  closed: "Encerrado",
+};
+
+/** Hora já passada: "past"; no futuro, livre: "available"; no futuro, não livre: "busy". */
+export function slotState(slot: PublicSlot, nowMs: number): SlotState {
+  if (new Date(slot.start).getTime() <= nowMs) return "past";
+  return slot.status === "available" ? "available" : "busy";
+}
+
+/** Estado de um dia a partir das suas vagas; as horas já passadas não contam como ocupadas. */
+export function dayStatus(slots: PublicSlot[], nowMs: number): DayStatus {
+  if (!slots.length) return "closed";
+  const upcoming = slots.filter((slot) => slotState(slot, nowMs) !== "past");
+  const free = upcoming.filter((slot) => slot.status === "available").length;
+  if (free === 0) return "full";
+  return free === upcoming.length ? "available" : "partial";
+}
+
+export function shiftMonthKey(month: string, delta: number) {
+  const date = new Date(`${month}-01T12:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + delta);
+  return date.toISOString().slice(0, 7);
+}
+
+/** Todas as datas (YYYY-MM-DD) de um mês (YYYY-MM). */
+export function monthDateKeys(month: string) {
+  const keys: string[] = [];
+  let key = `${month}-01`;
+  while (key.slice(0, 7) === month) {
+    keys.push(key);
+    key = shiftDateKey(key, 1);
+  }
+  return keys;
+}
+
+/** Último dia que pode ser consultado no calendário público. */
+export function lastBookableDateKey(today: string) {
+  return shiftDateKey(today, MAX_AVAILABILITY_DAYS_AHEAD);
+}
+
+/** Intervalo a pedir para um mês, limitado a hoje e ao período permitido; null se o mês ficar fora. */
+export function monthRequestRange(month: string, today: string) {
+  const days = monthDateKeys(month);
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (!first || !last) return null;
+  const limit = lastBookableDateKey(today);
+  const from = first < today ? today : first;
+  const to = last > limit ? limit : last;
+  return from > to ? null : { from, to };
+}

@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { authErrorMessage, destinationForRole } from "@/lib/auth";
+import { readPendingBooking } from "@/lib/pending-booking";
 
 const registerSchema = z
   .object({
@@ -82,6 +83,10 @@ function RegisterPage() {
       return;
     }
 
+    if (readPendingBooking()) {
+      await navigate({ to: "/cliente", search: { section: "booking" } });
+      return;
+    }
     await navigate({ to: "/cliente" });
   };
 

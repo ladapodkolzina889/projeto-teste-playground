@@ -95,7 +95,7 @@ export function ClientPets({ pets, records }: { pets: Pet[]; records: MedicalRec
   );
 }
 
-function PetFormDialog({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
+export function PetFormDialog({ pet, onClose }: { pet: Pet | null; onClose: () => void }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const save = useServerFn(savePet);

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, CalendarPlus, PawPrint } from "lucide-react";
@@ -8,6 +9,7 @@ import { ClientPets } from "@/components/client-pets";
 import { PortalError } from "@/components/portal-error";
 import { PrivateShell, type PrivateNavItem } from "@/components/private-shell";
 import { getClientPortal } from "@/lib/dashboard.functions";
+import { readPendingBooking } from "@/lib/pending-booking";
 
 const clientPortalQuery = queryOptions({
   queryKey: ["client-portal"],
@@ -45,7 +47,9 @@ const navItems: PrivateNavItem[] = [
 
 function ClientDashboard() {
   const { data } = useSuspenseQuery(clientPortalQuery);
-  const { section = "pets" } = Route.useSearch();
+  // Esta rota não é renderizada no servidor, por isso a vaga guardada pode ser lida aqui.
+  const [hasPendingBooking] = useState(() => readPendingBooking() !== null);
+  const { section = hasPendingBooking ? "booking" : "pets" } = Route.useSearch();
   const navigate = useNavigate();
   const changeSection = (next: string) => {
     const section = next as ClientSection;
