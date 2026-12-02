@@ -78,8 +78,8 @@ export function PublicSlotDialog({
                   Vaga escolhida: {formatAppointmentTime(selected)}
                 </p>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Entre ou crie a sua conta para confirmar. Guardamos o serviço, a data e a hora
-                  que escolheu.
+                  Entre ou crie a sua conta para confirmar. Guardamos o serviço, a data e a hora que
+                  escolheu.
                 </p>
               </div>
             </div>
@@ -121,13 +121,21 @@ export function PublicSlotDialog({
                       onClick={() => setSelected(slot.start)}
                       className={cn(
                         "flex min-h-14 w-full flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm transition focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring",
-                        state === "available" && !isSelected && "border-secondary/50 bg-background text-primary hover:bg-secondary/15",
-                        state === "available" && isSelected && "border-secondary bg-secondary text-secondary-foreground",
-                        state === "busy" && "cursor-not-allowed border-border bg-muted text-muted-foreground",
-                        state === "past" && "cursor-not-allowed border-dashed border-border bg-transparent text-muted-foreground",
+                        state === "available" &&
+                          !isSelected &&
+                          "border-secondary/50 bg-background text-primary hover:bg-secondary/15",
+                        state === "available" &&
+                          isSelected &&
+                          "border-secondary bg-secondary text-secondary-foreground",
+                        state === "busy" &&
+                          "cursor-not-allowed border-border bg-muted text-muted-foreground",
+                        state === "past" &&
+                          "cursor-not-allowed border-dashed border-border bg-transparent text-muted-foreground",
                       )}
                     >
-                      <span className={cn("font-extrabold", state === "busy" && "line-through")}>{time}</span>
+                      <span className={cn("font-extrabold", state === "busy" && "line-through")}>
+                        {time}
+                      </span>
                       <span className="text-xs font-semibold">{slotStateLabels[state]}</span>
                     </button>
                   </li>

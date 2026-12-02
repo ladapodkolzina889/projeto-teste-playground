@@ -135,7 +135,12 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
     if (!tabStop) return;
-    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+    };
     const step = steps[event.key];
     if (step === undefined) return;
     event.preventDefault();
@@ -146,7 +151,9 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   };
 
   const pending = hydrated && user && role === "client" ? readPendingBooking() : null;
-  const pendingService = pending ? services.find((item) => item.id === pending.serviceId) : undefined;
+  const pendingService = pending
+    ? services.find((item) => item.id === pending.serviceId)
+    : undefined;
 
   return (
     <section id="agendar" className="scroll-mt-24 bg-background py-20 sm:py-28">
@@ -200,7 +207,8 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
             </select>
             {service ? (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary/80">
-                <Clock3 className="size-4 text-secondary" /> {service.duration_minutes ?? 30} minutos
+                <Clock3 className="size-4 text-secondary" /> {service.duration_minutes ?? 30}{" "}
+                minutos
               </p>
             ) : null}
           </div>
@@ -272,7 +280,10 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                   : "Selecione um dia para ver as horas."}
           </p>
           {serviceId && availability.isError ? (
-            <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            <div
+              role="alert"
+              className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
               <span className="min-w-0 flex-1">Não foi possível consultar a disponibilidade.</span>
               <Button variant="outline" size="sm" onClick={() => void availability.refetch()}>
                 Tentar novamente
@@ -288,7 +299,12 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
             <thead>
               <tr>
                 {weekdays.map(([short, long]) => (
-                  <th key={long} scope="col" abbr={long} className="pb-2 text-xs font-extrabold text-primary/60">
+                  <th
+                    key={long}
+                    scope="col"
+                    abbr={long}
+                    className="pb-2 text-xs font-extrabold text-primary/60"
+                  >
                     {short}
                   </th>
                 ))}
@@ -303,7 +319,9 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                         const status = statusOf(day);
                         const openable = canOpen(day);
                         const Icon = status ? statusIcons[status] : null;
-                        const loading = Boolean(serviceId && inRange(day) && availability.isPending);
+                        const loading = Boolean(
+                          serviceId && inRange(day) && availability.isPending,
+                        );
                         const description = !inRange(day)
                           ? "fora do período de marcação"
                           : !serviceId
@@ -358,8 +376,8 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
             </tbody>
           </table>
           <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <CalendarCheck className="size-4 shrink-0 text-secondary" /> Marcações até 90 dias, na hora
-            de Lisboa.
+            <CalendarCheck className="size-4 shrink-0 text-secondary" /> Marcações até 90 dias, na
+            hora de Lisboa.
           </p>
         </div>
       </div>

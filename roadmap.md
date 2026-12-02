@@ -11,5 +11,6 @@
 - [x] Proteger storage e validar conflitos/permissões na base de dados.
 - [x] Testar regras e fluxos completos no navegador.
 - [x] Calendário público, fase 1: consulta de disponibilidade sem sessão (só data, hora e estado).
-- [ ] Calendário público, fase 2: secção "Agende a sua consulta", janela de horários, entrada/registo com vaga preservada e nova verificação antes de confirmar.
+- [x] Calendário público, fase 2: secção "Agende a sua consulta", janela de horários, entrada/registo com vaga preservada e nova verificação antes de confirmar.
+- [ ] Experimentar no navegador, com uma conta real, o percurso Entrar/Criar conta até à confirmação da marcação (aguarda o utilizador: não é possível criar sessões de teste neste projeto).
 - [ ] Substituir o nome provisório VitaVet por VetCuidar e confirmar contactos (aguarda confirmação).

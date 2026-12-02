@@ -32,7 +32,9 @@ describe("Pedido de disponibilidade pública", () => {
 
   it("recusa data final anterior à inicial e datas inexistentes", () => {
     expect(availabilityRangeError("2026-12-10", "2026-12-05", today)).not.toBeNull();
-    expect(availabilityRangeError("2026-02-30", "2026-03-01", "2026-02-01")).toBe("Indique datas válidas.");
+    expect(availabilityRangeError("2026-02-30", "2026-03-01", "2026-02-01")).toBe(
+      "Indique datas válidas.",
+    );
   });
 });
 
@@ -55,7 +57,11 @@ describe("Estados do calendário público", () => {
   });
 
   it("dia com todas as horas futuras livres está Disponível, mesmo com horas já passadas", () => {
-    const slots = [slot("09:00", "unavailable"), slot("11:00", "available"), slot("11:30", "available")];
+    const slots = [
+      slot("09:00", "unavailable"),
+      slot("11:00", "available"),
+      slot("11:30", "available"),
+    ];
     expect(dayStatusLabels[dayStatus(slots, now)]).toBe("Disponível");
   });
 
@@ -70,8 +76,14 @@ describe("Estados do calendário público", () => {
   });
 
   it("pede cada mês só entre hoje e 90 dias no futuro", () => {
-    expect(monthRequestRange("2026-12", "2026-12-10")).toEqual({ from: "2026-12-10", to: "2026-12-31" });
-    expect(monthRequestRange("2027-03", "2026-12-10")).toEqual({ from: "2027-03-01", to: "2027-03-10" });
+    expect(monthRequestRange("2026-12", "2026-12-10")).toEqual({
+      from: "2026-12-10",
+      to: "2026-12-31",
+    });
+    expect(monthRequestRange("2027-03", "2026-12-10")).toEqual({
+      from: "2027-03-01",
+      to: "2027-03-10",
+    });
     expect(monthRequestRange("2027-04", "2026-12-10")).toBeNull();
     expect(monthRequestRange("2026-11", "2026-12-10")).toBeNull();
   });
@@ -92,7 +104,7 @@ describe("Vaga guardada antes de iniciar sessão", () => {
   it("descarta a vaga depois de duas horas, se a hora já passou ou se o conteúdo for inválido", () => {
     expect(parsePendingBooking(stored(now - 2 * 60 * 60 * 1000 - 1), now)).toBeNull();
     expect(parsePendingBooking(stored(now, "2026-12-10T09:00:00+00:00"), now)).toBeNull();
-    expect(parsePendingBooking("{\"serviceId\":\"x\"}", now)).toBeNull();
+    expect(parsePendingBooking('{"serviceId":"x"}', now)).toBeNull();
     expect(parsePendingBooking("não é json", now)).toBeNull();
     expect(parsePendingBooking(null, now)).toBeNull();
   });
