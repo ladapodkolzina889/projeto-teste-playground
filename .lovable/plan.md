@@ -26,7 +26,7 @@ Computador / tablet                               Telemóvel
 |                       .  1  2  3  4  5  -    |  | ...                  |
 | Legenda               7  8  9 10 11 12  -    |  | Legenda (2 colunas)  |
 | o Disponível          ...                    |  +----------------------+
-| o Poucas vagas                               |
+| o Parcialmente ocupado                               |
 | o Sem vagas                                  |
 | - Encerrado                                  |
 +----------------------------------------------+
@@ -44,7 +44,7 @@ Sem sessão, o passo seguinte da janela mostra a vaga escolhida
 e os botões [ Entrar ] e [ Criar conta ].
 ```
 
-- **Dias:** "Disponível" (todas as horas livres), "Poucas vagas" (parte ocupada), "Sem vagas" (nenhuma hora livre) e "Encerrado" (domingos). Cada estado tem cor, marca própria e descrição lida por leitores de ecrã, para não depender só da cor.
+- **Dias:** "Disponível" (todas as horas livres), "Parcialmente ocupado" (horas livres e ocupadas no mesmo dia), "Sem vagas" (nenhuma hora livre) e "Encerrado" (domingos). Cada estado tem cor, marca própria e descrição lida por leitores de ecrã, para não depender só da cor.
 - **Dias desativados:** datas passadas e posteriores a 90 dias; a navegação entre meses fica limitada a esse período.
 - **Horas:** "Disponível" pode ser escolhida; "Ocupado" (consulta marcada ou período bloqueado pela clínica) e "Indisponível" (hora já passada) ficam visíveis mas não selecionáveis. O botão "Continuar com a marcação" só fica ativo depois de escolher uma hora livre.
 - **Telemóvel:** serviço por cima do calendário, células com área de toque confortável e janela a ocupar a largura do ecrã, com a lista de horas a deslizar.
