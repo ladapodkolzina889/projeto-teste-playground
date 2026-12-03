@@ -4,6 +4,8 @@ export type Pet = Tables<"pets">;
 export type Service = Tables<"services">;
 export type MedicalRecord = Tables<"medical_records">;
 export type ScheduleBlock = Tables<"schedule_blocks">;
+/** Feriado nacional encerrado, dia de encerramento extra, ou feriado aberto por exceção. */
+export type ClinicClosure = { day: string; name: string; kind: "holiday" | "extra" | "open" };
 export type AppointmentStatus = "pending" | "confirmed" | "completed" | "cancelled";
 export type RecordType = "vaccine" | "deworming" | "disease" | "surgery" | "exam";
 

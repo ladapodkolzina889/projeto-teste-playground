@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { availabilityRangeError, type PublicSlot } from "@/lib/availability";
+import { availabilityRangeError, type PublicAvailability } from "@/lib/availability";
 import { todayDateKey } from "@/lib/format";
 
 const availabilityInput = z
@@ -15,16 +15,20 @@ const availabilityInput = z
     if (message) context.addIssue({ code: z.ZodIssueCode.custom, message });
   });
 
-// Público: não exige sessão e devolve apenas hora de início e estado de cada vaga.
+// Público: não exige sessão e devolve apenas hora de início e estado de cada vaga,
+// mais a data e o nome dos dias encerrados (feriados), sem dados pessoais.
 export const getPublicAvailability = createServerFn({ method: "GET" })
   .inputValidator(availabilityInput)
-  .handler(async ({ data }): Promise<PublicSlot[]> => {
+  .handler(async ({ data }): Promise<PublicAvailability> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: slots, error } = await supabaseAdmin.rpc("get_public_availability", {
-      p_service_id: data.serviceId,
-      p_from: data.from,
-      p_to: data.to,
-    });
+    const [{ data: slots, error }, closures] = await Promise.all([
+      supabaseAdmin.rpc("get_public_availability", {
+        p_service_id: data.serviceId,
+        p_from: data.from,
+        p_to: data.to,
+      }),
+      supabaseAdmin.rpc("get_closures", { p_from: data.from, p_to: data.to }),
+    ]);
 
     if (error) {
       if (error.message.includes("Serviço inválido.")) throw new Error("Serviço inválido.");
@@ -32,8 +36,19 @@ export const getPublicAvailability = createServerFn({ method: "GET" })
       throw new Error("Não foi possível consultar a disponibilidade.");
     }
 
-    return (slots ?? []).map((slot) => ({
-      start: slot.slot_start,
-      status: slot.status === "available" ? "available" : "unavailable",
-    }));
+    if (closures.error) {
+      console.error("Erro ao consultar os feriados", closures.error);
+      throw new Error("Não foi possível consultar a disponibilidade.");
+    }
+
+    return {
+      slots: (slots ?? []).map((slot) => ({
+        start: slot.slot_start,
+        status: slot.status === "available" ? "available" : "unavailable",
+      })),
+      // Um feriado em que a clínica abre por exceção ("open") não é um encerramento.
+      closures: (closures.data ?? [])
+        .filter((closure) => closure.kind !== "open")
+        .map((closure) => ({ day: closure.day, name: closure.name ?? "Feriado" })),
+    };
   });

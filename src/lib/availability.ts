@@ -2,6 +2,9 @@ import { shiftDateKey } from "@/lib/format";
 
 export type AvailabilityStatus = "available" | "unavailable";
 export type PublicSlot = { start: string; status: AvailabilityStatus };
+/** Dia em que a clínica está encerrada por feriado ou encerramento extra. */
+export type Closure = { day: string; name: string };
+export type PublicAvailability = { slots: PublicSlot[]; closures: Closure[] };
 
 export const MAX_AVAILABILITY_RANGE_DAYS = 31;
 export const MAX_AVAILABILITY_DAYS_AHEAD = 90;
@@ -29,7 +32,7 @@ export function availabilityRangeError(from: string, to: string, today: string) 
 }
 
 export type SlotState = "available" | "busy" | "past";
-export type DayStatus = "available" | "partial" | "full" | "closed";
+export type DayStatus = "available" | "partial" | "full" | "closed" | "holiday";
 
 export const slotStateLabels: Record<SlotState, string> = {
   available: "Disponível",
@@ -42,6 +45,7 @@ export const dayStatusLabels: Record<DayStatus, string> = {
   partial: "Parcialmente ocupado",
   full: "Sem vagas",
   closed: "Encerrado",
+  holiday: "Feriado · Encerrado",
 };
 
 /** Hora já passada: "past"; no futuro, livre: "available"; no futuro, não livre: "busy". */
@@ -50,8 +54,12 @@ export function slotState(slot: PublicSlot, nowMs: number): SlotState {
   return slot.status === "available" ? "available" : "busy";
 }
 
-/** Estado de um dia a partir das suas vagas; as horas já passadas não contam como ocupadas. */
-export function dayStatus(slots: PublicSlot[], nowMs: number): DayStatus {
+/**
+ * Estado de um dia a partir das suas vagas; as horas já passadas não contam como ocupadas.
+ * Um dia com nome de encerramento (feriado) é sempre "holiday", haja ou não vagas.
+ */
+export function dayStatus(slots: PublicSlot[], nowMs: number, closureName?: string | null): DayStatus {
+  if (closureName) return "holiday";
   if (!slots.length) return "closed";
   const upcoming = slots.filter((slot) => slotState(slot, nowMs) !== "past");
   const free = upcoming.filter((slot) => slot.status === "available").length;

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarCheck,
+  CalendarOff,
   Check,
   Clock3,
   Home,
@@ -20,7 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { bookAppointment, getAvailableSlots } from "@/lib/dashboard.functions";
+import { bookAppointment, getAvailableSlots, getDayClosure } from "@/lib/dashboard.functions";
+import { dayStatusLabels } from "@/lib/availability";
 import { isHomeVisitService, type Pet, type Service } from "@/lib/clinic";
 import { appointmentDateKey, formatAppointmentTime, formatLongDateKey, todayDateKey } from "@/lib/format";
 import { clearPendingBooking, readPendingBooking } from "@/lib/pending-booking";
@@ -71,6 +73,15 @@ export function ClientBooking({
     enabled: Boolean(serviceId && day),
     staleTime: 15_000,
   });
+
+  const fetchClosure = useServerFn(getDayClosure);
+  const closureQuery = useQuery({
+    queryKey: ["day-closure", day],
+    queryFn: () => fetchClosure({ data: { day } }),
+    enabled: Boolean(day),
+    staleTime: 60_000,
+  });
+  const closure = closureQuery.data ?? null;
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -197,7 +208,16 @@ export function ClientBooking({
               <Label htmlFor="booking-day">Data</Label>
               <Input id="booking-day" className="mt-2" type="date" min={todayDateKey()} value={day} onChange={(event) => { setDay(event.target.value); setSlot(""); setSlotTaken(false); }} />
             </div>
-            {day ? (
+            {day && closure ? (
+              <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/10 p-5 text-sm text-primary">
+                <CalendarOff className="mt-0.5 size-5 shrink-0" />
+                <div>
+                  <p className="font-extrabold">{dayStatusLabels.holiday} · {closure.name}</p>
+                  <p className="mt-1 text-muted-foreground">A clínica está encerrada neste dia. Escolha outra data.</p>
+                </div>
+              </div>
+            ) : null}
+            {day && !closure ? (
               <div className="mt-6">
                 <p className="text-sm font-bold text-primary">Horas disponíveis</p>
                 {slotsQuery.isPending ? <p className="mt-4 text-sm text-muted-foreground">A procurar vagas…</p> : null}

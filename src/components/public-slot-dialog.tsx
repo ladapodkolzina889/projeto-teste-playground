@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CalendarCheck, LogIn, UserRoundPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarOff, LogIn, UserRoundPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
-import { slotState, slotStateLabels, type PublicSlot } from "@/lib/availability";
+import { dayStatusLabels, slotState, slotStateLabels, type PublicSlot } from "@/lib/availability";
 import { formatAppointmentTime, formatLongDateKey } from "@/lib/format";
 import { savePendingBooking } from "@/lib/pending-booking";
 import { cn } from "@/lib/utils";
@@ -20,12 +20,15 @@ export function PublicSlotDialog({
   day,
   service,
   slots,
+  closureName,
   nowMs,
   onClose,
 }: {
   day: string;
   service: { id: string; name: string; duration_minutes: number | null };
   slots: PublicSlot[];
+  /** Nome do feriado quando a clínica está encerrada nesse dia. */
+  closureName: string | null;
   nowMs: number;
   onClose: () => void;
 }) {
@@ -69,7 +72,25 @@ export function PublicSlotDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {askAuth ? (
+        {closureName ? (
+          <div>
+            <div className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-5">
+              <CalendarOff className="mt-0.5 size-5 shrink-0 text-primary" />
+              <div>
+                <p className="font-extrabold text-primary">{closureName}</p>
+                <p className="mt-1 text-sm font-bold text-primary/80">{dayStatusLabels.holiday}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  A clínica está encerrada neste dia. Escolha outra data para marcar a sua consulta.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end border-t pt-5">
+              <Button variant="outline" className="rounded-full text-primary" onClick={onClose}>
+                Escolher outra data
+              </Button>
+            </div>
+          </div>
+        ) : askAuth ? (
           <div>
             <div className="flex items-start gap-3 rounded-2xl bg-muted p-5">
               <CalendarCheck className="mt-0.5 size-5 shrink-0 text-secondary" />

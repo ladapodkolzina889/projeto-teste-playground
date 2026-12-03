@@ -83,13 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VitaVet | Clínica veterinária" },
+      { title: "VitaVet | Clínica Veterinária" },
+      { name: "theme-color", content: "#004AAD" },
       {
         name: "description",
         content: "Cuidado veterinário próximo, moderno e dedicado ao seu animal.",
       },
       { name: "author", content: "VitaVet" },
-      { property: "og:title", content: "VitaVet | Clínica veterinária" },
+      { property: "og:title", content: "VitaVet | Clínica Veterinária" },
       {
         property: "og:description",
         content: "Cuidado veterinário próximo, moderno e dedicado ao seu animal.",
@@ -103,7 +104,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

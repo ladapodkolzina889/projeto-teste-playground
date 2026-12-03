@@ -10,8 +10,10 @@ import type {
   ClientAppointment,
   RecordType,
   VetAppointment,
+  ClinicClosure,
   VetPet,
 } from "@/lib/clinic";
+import { todayDateKey } from "@/lib/format";
 
 async function isVet(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase
@@ -42,7 +44,18 @@ function databaseMessage(error: { message: string; code?: string }, fallback: st
     "Já existe um bloqueio neste período.",
     "O fim do bloqueio deve ser posterior ao início.",
     "Escolha um horário futuro para bloquear.",
+    "Escolha um dia a partir de hoje.",
+    "Este dia não é feriado nacional.",
+    "Este dia já é feriado nacional.",
+    "Indique o nome do dia de encerramento.",
+    "Existem consultas neste dia. Trate delas antes de encerrar a clínica.",
   ];
+  // A base de dados indica o nome do feriado: "A clínica está encerrada neste dia (Natal)."
+  const closure = error.message.match(/A clínica está encerrada neste dia \([^)]{1,120}\)\./);
+  if (closure) return new Error(closure[0]);
+  if (error.code === "23505" && error.message.includes("clinic_day_exceptions")) {
+    return new Error("Já existe uma exceção para este dia.");
+  }
   const message = safeMessages.find((candidate) => error.message.includes(candidate));
   if (message) return new Error(message);
   console.error(error);
@@ -78,6 +91,22 @@ const blockInput = z.object({
   endsAt: z.string().datetime({ offset: true }),
   reason: z.string().trim().max(300),
 });
+
+const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const dayExceptionInput = z.object({
+  day: dayKey,
+  kind: z.enum(["open", "closed"]),
+  name: z.string().trim().max(120),
+});
+
+function toClosure(row: { day: string; name: string | null; kind: string }): ClinicClosure {
+  return {
+    day: row.day,
+    name: row.name ?? "Feriado",
+    kind: row.kind === "open" ? "open" : row.kind === "extra" ? "extra" : "holiday",
+  };
+}
 
 const recordInput = z.object({
   petId: z.string().uuid(),
@@ -156,6 +185,20 @@ export const getAvailableSlots = createServerFn({ method: "POST" })
     return (slots ?? []).map((slot) => slot.slot_start);
   });
 
+// Nome do feriado ou encerramento de um dia; null quando a clínica funciona.
+export const getDayClosure = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ day: dayKey }))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.rpc("get_closures", {
+      p_from: data.day,
+      p_to: data.day,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível consultar os feriados.");
+    const closure = (rows ?? []).map(toClosure).find((row) => row.kind !== "open");
+    return closure ? { name: closure.name } : null;
+  });
+
 export const bookAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(bookingInput)
@@ -186,7 +229,8 @@ export const getVetPortal = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     if (!(await isVet(supabase, userId))) throw redirect({ to: "/cliente" });
 
-    const [profile, pets, records, appointments, blocks] = await Promise.all([
+    const year = Number(todayDateKey().slice(0, 4));
+    const [profile, pets, records, appointments, blocks, closures] = await Promise.all([
       supabase.from("profiles").select("full_name, email").eq("id", userId).single(),
       supabase
         .from("pets")
@@ -200,9 +244,11 @@ export const getVetPortal = createServerFn({ method: "GET" })
         .order("appointment_date", { ascending: true })
         .limit(500),
       supabase.from("schedule_blocks").select("*").order("starts_at", { ascending: true }).limit(300),
+      supabase.rpc("get_closures", { p_from: `${year}-01-01`, p_to: `${year + 1}-12-31` }),
     ]);
 
-    const error = profile.error ?? pets.error ?? records.error ?? appointments.error ?? blocks.error;
+    const error =
+      profile.error ?? pets.error ?? records.error ?? appointments.error ?? blocks.error ?? closures.error;
     if (error) throw databaseMessage(error, "Não foi possível carregar a área clínica.");
 
     return {
@@ -211,6 +257,7 @@ export const getVetPortal = createServerFn({ method: "GET" })
       records: records.data ?? [],
       appointments: (appointments.data ?? []) as VetAppointment[],
       blocks: blocks.data ?? [],
+      closures: (closures.data ?? []).map(toClosure),
     };
   });
 
@@ -249,6 +296,32 @@ export const deleteScheduleBlock = createServerFn({ method: "POST" })
     await requireVet(context.supabase, context.userId);
     const { error } = await context.supabase.from("schedule_blocks").delete().eq("id", data.id);
     if (error) throw databaseMessage(error, "Não foi possível remover o bloqueio.");
+    return { ok: true };
+  });
+
+// "open": abre a clínica num feriado nacional; "closed": encerra num dia extra (ex.: feriado municipal).
+export const saveDayException = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(dayExceptionInput)
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.from("clinic_day_exceptions").insert({
+      day: data.day,
+      kind: data.kind,
+      name: data.name || null,
+      created_by: context.userId,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível guardar a exceção.");
+    return { ok: true };
+  });
+
+export const deleteDayException = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ day: dayKey }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.from("clinic_day_exceptions").delete().eq("day", data.day);
+    if (error) throw databaseMessage(error, "Não foi possível remover a exceção.");
     return { ok: true };
   });
 

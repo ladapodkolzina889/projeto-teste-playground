@@ -76,6 +76,39 @@ export type Database = {
           },
         ]
       }
+      clinic_day_exceptions: {
+        Row: {
+          created_at: string
+          created_by: string
+          day: string
+          kind: string
+          name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          day: string
+          kind: string
+          name?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          day?: string
+          kind?: string
+          name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinic_day_exceptions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       medical_records: {
         Row: {
           appointment_id: string | null
@@ -322,6 +355,14 @@ export type Database = {
         Args: { p_day: string; p_service_id: string }
         Returns: {
           slot_start: string
+        }[]
+      }
+      get_closures: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          day: string
+          kind: string
+          name: string
         }[]
       }
       get_public_availability: {

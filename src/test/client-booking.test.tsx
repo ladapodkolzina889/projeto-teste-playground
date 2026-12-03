@@ -11,6 +11,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/dashboard.functions", () => ({
   getAvailableSlots: (input: unknown) => getAvailableSlots(input),
   bookAppointment: (input: unknown) => bookAppointment(input),
+  getDayClosure: () => Promise.resolve(null),
 }));
 vi.mock("@/components/client-pets", () => ({
   SectionHeading: ({ title }: { title: string }) => <h1>{title}</h1>,

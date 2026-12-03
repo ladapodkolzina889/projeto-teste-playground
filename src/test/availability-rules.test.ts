@@ -56,6 +56,17 @@ describe("Estados do calendário público", () => {
     expect(dayStatusLabels[dayStatus([], now)]).toBe("Encerrado");
   });
 
+  it("feriado está Feriado · Encerrado, mesmo que existam horas livres devolvidas", () => {
+    expect(dayStatusLabels[dayStatus([], now, "Natal")]).toBe("Feriado · Encerrado");
+    expect(dayStatusLabels[dayStatus([slot("11:00", "available")], now, "Carnaval")]).toBe(
+      "Feriado · Encerrado",
+    );
+  });
+
+  it("dia sem nome de encerramento mantém o estado das suas vagas", () => {
+    expect(dayStatusLabels[dayStatus([slot("11:00", "available")], now, null)]).toBe("Disponível");
+  });
+
   it("dia com todas as horas futuras livres está Disponível, mesmo com horas já passadas", () => {
     const slots = [
       slot("09:00", "unavailable"),

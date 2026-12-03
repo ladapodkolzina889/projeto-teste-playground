@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Ban,
   CalendarCheck,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -58,6 +59,7 @@ const statusIcons: Record<DayStatus, LucideIcon> = {
   partial: Contrast,
   full: Ban,
   closed: Minus,
+  holiday: CalendarOff,
 };
 
 const statusClasses: Record<DayStatus, string> = {
@@ -65,9 +67,10 @@ const statusClasses: Record<DayStatus, string> = {
   partial: "border-highlight bg-highlight/25 text-primary hover:bg-highlight/45",
   full: "border-border bg-muted text-muted-foreground hover:border-primary/30",
   closed: "cursor-not-allowed border-dashed border-border text-muted-foreground",
+  holiday: "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20",
 };
 
-const legendOrder: DayStatus[] = ["available", "partial", "full", "closed"];
+const legendOrder: DayStatus[] = ["available", "partial", "full", "closed", "holiday"];
 
 export function PublicBookingCalendar({ services }: { services: CalendarService[] }) {
   const hydrated = useHydrated();
@@ -97,7 +100,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   const nowMs = availability.dataUpdatedAt;
   const slotsByDay = useMemo(() => {
     const grouped = new Map<string, PublicSlot[]>();
-    for (const slot of availability.data ?? []) {
+    for (const slot of availability.data?.slots ?? []) {
       const key = appointmentDateKey(slot.start);
       const list = grouped.get(key);
       if (list) list.push(slot);
@@ -105,6 +108,11 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
     }
     return grouped;
   }, [availability.data]);
+
+  const closureByDay = useMemo(
+    () => new Map((availability.data?.closures ?? []).map((closure) => [closure.day, closure.name])),
+    [availability.data],
+  );
 
   const days = useMemo(() => (month ? monthDateKeys(month) : []), [month]);
   const leadingBlanks = days[0] ? (new Date(`${days[0]}T12:00:00Z`).getUTCDay() + 6) % 7 : 0;
@@ -117,7 +125,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   const inRange = (day: string) => Boolean(today && lastDay && day >= today && day <= lastDay);
   const statusOf = (day: string): DayStatus | null =>
     serviceId && availability.data && inRange(day)
-      ? dayStatus(slotsByDay.get(day) ?? [], nowMs)
+      ? dayStatus(slotsByDay.get(day) ?? [], nowMs, closureByDay.get(day))
       : null;
   const canOpen = (day: string) => {
     const status = statusOf(day);
@@ -277,7 +285,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                 ? "A consultar a disponibilidade…"
                 : availability.isError
                   ? ""
-                  : "Selecione um dia para ver as horas."}
+                  : "Selecione um dia para ver as horas ou o nome do feriado."}
           </p>
           {serviceId && availability.isError ? (
             <div
@@ -326,9 +334,11 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                           ? "fora do período de marcação"
                           : !serviceId
                             ? "escolha um serviço"
-                            : status
-                              ? dayStatusLabels[status]
-                              : "a carregar";
+                            : status === "holiday"
+                              ? `${dayStatusLabels.holiday}, ${closureByDay.get(day) ?? "Feriado"}`
+                              : status
+                                ? dayStatusLabels[status]
+                                : "a carregar";
                         return (
                           <td key={day} className="p-0">
                             <button
@@ -388,6 +398,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
           day={openDay}
           service={service}
           slots={slotsByDay.get(openDay) ?? []}
+          closureName={closureByDay.get(openDay) ?? null}
           nowMs={nowMs}
           onClose={() => setOpenDay(null)}
         />

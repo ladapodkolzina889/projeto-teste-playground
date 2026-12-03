@@ -13,4 +13,7 @@
 - [x] Calendário público, fase 1: consulta de disponibilidade sem sessão (só data, hora e estado).
 - [x] Calendário público, fase 2: secção "Agende a sua consulta", janela de horários, entrada/registo com vaga preservada e nova verificação antes de confirmar.
 - [ ] Experimentar no navegador, com uma conta real, o percurso Entrar/Criar conta até à confirmação da marcação (aguarda o utilizador: não é possível criar sessões de teste neste projeto).
-- [ ] Substituir o nome provisório VitaVet por VetCuidar e confirmar contactos (aguarda confirmação).
+- [x] Feriados nacionais calculados (com Carnaval), estado "Feriado · Encerrado", recusa na base de dados e painel "Feriados e exceções".
+- [x] Favicon da pata VitaVet e título "VitaVet | Clínica Veterinária".
+- [ ] Experimentar o painel "Feriados e exceções" com a conta de veterinário (aguarda o utilizador: não é possível criar sessões de teste neste projeto).
+- [ ] Confirmar contactos e horário da clínica (aguarda confirmação). A marca mantém-se VitaVet por indicação do utilizador.

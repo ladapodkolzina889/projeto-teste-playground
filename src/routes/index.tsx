@@ -40,13 +40,13 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(servicesQuery),
   head: () => ({
     meta: [
-      { title: "VitaVet | Clínica veterinária e cuidado animal" },
+      { title: "VitaVet | Clínica Veterinária" },
       {
         name: "description",
         content:
           "Consultas, prevenção, diagnóstico e cirurgia. Conheça os serviços veterinários VitaVet e marque a próxima consulta do seu animal.",
       },
-      { property: "og:title", content: "VitaVet | Cuidado veterinário próximo" },
+      { property: "og:title", content: "VitaVet | Clínica Veterinária" },
       {
         property: "og:description",
         content:
