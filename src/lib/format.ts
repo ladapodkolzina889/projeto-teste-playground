@@ -98,6 +98,14 @@ export function formatLongDateKey(value: string) {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
+export function formatDayMonthKey(value: string) {
+  return new Intl.DateTimeFormat("pt-PT", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T12:00:00Z`));
+}
+
 export function formatMonthKey(value: string) {
   return new Intl.DateTimeFormat("pt-PT", {
     month: "long",
