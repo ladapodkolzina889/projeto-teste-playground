@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { availabilityRangeError, type PublicAvailability } from "@/lib/availability";
+import { availabilityRangeError, lastBookableDateKey, monthDateKeys, type Closure, type PublicAvailability } from "@/lib/availability";
 import { todayDateKey } from "@/lib/format";
 
 const availabilityInput = z
@@ -51,4 +51,35 @@ export const getPublicAvailability = createServerFn({ method: "GET" })
         .filter((closure) => closure.kind !== "open")
         .map((closure) => ({ day: closure.day, name: closure.name ?? "Feriado" })),
     };
+  });
+
+// Consulta pública e independente do serviço: apenas datas e nomes de encerramento.
+// A validação limita os pedidos aos meses atualmente navegáveis no calendário.
+const publicMonthInput = z
+  .object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido.") })
+  .superRefine(({ month }, context) => {
+    const today = todayDateKey();
+    if (month < today.slice(0, 7) || month > lastBookableDateKey(today).slice(0, 7)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "Mês fora do período permitido." });
+    }
+  });
+
+export const getPublicClosures = createServerFn({ method: "GET" })
+  .inputValidator(publicMonthInput)
+  .handler(async ({ data }): Promise<Closure[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const days = monthDateKeys(data.month);
+    const { data: closures, error } = await supabaseAdmin.rpc("get_closures", {
+      p_from: days[0],
+      p_to: days[days.length - 1],
+    });
+
+    if (error) {
+      console.error("Erro ao consultar os encerramentos públicos", error);
+      throw new Error("Não foi possível consultar os feriados.");
+    }
+
+    return (closures ?? [])
+      .filter((closure) => closure.kind !== "open")
+      .map((closure) => ({ day: closure.day, name: closure.name ?? "Encerramento" }));
   });
