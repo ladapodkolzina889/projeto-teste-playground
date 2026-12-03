@@ -52,3 +52,31 @@ export const getPublicAvailability = createServerFn({ method: "GET" })
         .map((closure) => ({ day: closure.day, name: closure.name ?? "Feriado" })),
     };
   });
+
+const monthInput = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido."),
+});
+
+/** Encerramentos do mês visível, independentes do serviço escolhido. */
+export const getPublicClosures = createServerFn({ method: "GET" })
+  .inputValidator(monthInput)
+  .handler(async ({ data }): Promise<import("@/lib/availability").Closure[]> => {
+    const { lastBookableDateKey, monthDateKeys } = await import("@/lib/availability");
+    const today = todayDateKey();
+    if (data.month < today.slice(0, 7) || data.month > lastBookableDateKey(today).slice(0, 7)) {
+      throw new Error("Mês fora do período de marcação.");
+    }
+    const dates = monthDateKeys(data.month);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: closures, error } = await supabaseAdmin.rpc("get_closures", {
+      p_from: dates[0],
+      p_to: dates[dates.length - 1],
+    });
+    if (error) {
+      console.error("Erro ao consultar os feriados do mês", error);
+      throw new Error("Não foi possível consultar os feriados.");
+    }
+    return (closures ?? [])
+      .filter((closure) => closure.kind !== "open")
+      .map((closure) => ({ day: closure.day, name: closure.name ?? "Feriado" }));
+  });
