@@ -33,6 +33,7 @@ export function availabilityRangeError(from: string, to: string, today: string) 
 
 export type SlotState = "available" | "busy" | "past";
 export type DayStatus = "available" | "partial" | "full" | "closed" | "holiday";
+export type CalendarDisplayStatus = DayStatus | "neutral" | null;
 
 export const slotStateLabels: Record<SlotState, string> = {
   available: "Disponível",
@@ -65,6 +66,27 @@ export function dayStatus(slots: PublicSlot[], nowMs: number, closureName?: stri
   const free = upcoming.filter((slot) => slot.status === "available").length;
   if (free === 0) return "full";
   return free === upcoming.length ? "available" : "partial";
+}
+
+/**
+ * Estado visual do calendário: sem serviço, os dias úteis têm aparência neutra;
+ * domingos e encerramentos mantêm a sua identificação, sem inventar vagas livres.
+ */
+export function calendarDisplayStatus(
+  day: string,
+  options: {
+    inRange: boolean;
+    closureName?: string | null;
+    serviceSelected: boolean;
+    slots?: PublicSlot[];
+    nowMs: number;
+  },
+): CalendarDisplayStatus {
+  if (options.closureName) return "holiday";
+  if (new Date(`${day}T12:00:00Z`).getUTCDay() === 0) return "closed";
+  if (!options.inRange) return null;
+  if (!options.serviceSelected || !options.slots) return "neutral";
+  return dayStatus(options.slots, options.nowMs);
 }
 
 export function shiftMonthKey(month: string, delta: number) {
