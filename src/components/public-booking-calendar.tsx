@@ -30,7 +30,7 @@ import {
   type DayStatus,
   type PublicSlot,
 } from "@/lib/availability";
-import { getPublicAvailability } from "@/lib/availability.functions";
+import { getPublicAvailability, getPublicClosures } from "@/lib/availability.functions";
 import {
   appointmentDateKey,
   formatAppointmentTime,
@@ -76,6 +76,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   const hydrated = useHydrated();
   const { user, role } = useAuth();
   const fetchAvailability = useServerFn(getPublicAvailability);
+  const fetchClosures = useServerFn(getPublicClosures);
   const [serviceId, setServiceId] = useState("");
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
   const [focusedDay, setFocusedDay] = useState<string | null>(null);
@@ -97,6 +98,13 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
     staleTime: 30_000,
   });
 
+  const closures = useQuery({
+    queryKey: ["public-closures", month],
+    queryFn: () => fetchClosures({ data: { month: month ?? "" } }),
+    enabled: Boolean(month && hydrated),
+    staleTime: 5 * 60_000,
+  });
+
   const nowMs = availability.dataUpdatedAt;
   const slotsByDay = useMemo(() => {
     const grouped = new Map<string, PublicSlot[]>();
@@ -110,8 +118,8 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   }, [availability.data]);
 
   const closureByDay = useMemo(
-    () => new Map((availability.data?.closures ?? []).map((closure) => [closure.day, closure.name])),
-    [availability.data],
+    () => new Map((closures.data ?? availability.data?.closures ?? []).map((closure) => [closure.day, closure.name])),
+    [closures.data, availability.data],
   );
 
   const days = useMemo(() => (month ? monthDateKeys(month) : []), [month]);
@@ -123,14 +131,19 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
   );
 
   const inRange = (day: string) => Boolean(today && lastDay && day >= today && day <= lastDay);
-  const statusOf = (day: string): DayStatus | null =>
-    serviceId && availability.data && inRange(day)
-      ? dayStatus(slotsByDay.get(day) ?? [], nowMs, closureByDay.get(day))
-      : null;
+  const statusOf = (day: string): DayStatus | null => {
+    if (closureByDay.has(day)) return "holiday";
+    if (new Date(`${day}T12:00:00Z`).getUTCDay() === 0) return "closed";
+    if (serviceId && availability.data && inRange(day)) {
+      return dayStatus(slotsByDay.get(day) ?? [], nowMs);
+    }
+    return null; // Estado neutro: a disponibilidade depende do serviço.
+  };
   const canOpen = (day: string) => {
     const status = statusOf(day);
-    return status !== null && status !== "closed";
+    return Boolean(serviceId && availability.data && inRange(day) && status && status !== "closed");
   };
+  const monthClosures = (closures.data ?? []).filter((closure) => closure.day.startsWith(month ?? ""));
 
   const fallbackFocus = today && days.includes(today) ? today : days[0];
   const tabStop = focusedDay && days.includes(focusedDay) ? focusedDay : fallbackFocus;
@@ -280,13 +293,19 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
 
           <p role="status" className="mt-4 min-h-5 text-sm text-muted-foreground">
             {!serviceId
-              ? "Escolha primeiro o serviço para ver os dias com vaga."
+              ? "Escolha um serviço para ver a disponibilidade. Feriados e domingos estão assinalados."
               : availability.isPending && range
                 ? "A consultar a disponibilidade…"
                 : availability.isError
                   ? ""
                   : "Selecione um dia para ver as horas ou o nome do feriado."}
           </p>
+          {closures.isError ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              <span className="min-w-0 flex-1">Não foi possível consultar os feriados.</span>
+              <Button variant="outline" size="sm" onClick={() => void closures.refetch()}>Tentar novamente</Button>
+            </div>
+          ) : null}
           {serviceId && availability.isError ? (
             <div
               role="alert"
@@ -330,15 +349,17 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                         const loading = Boolean(
                           serviceId && inRange(day) && availability.isPending,
                         );
-                        const description = !inRange(day)
-                          ? "fora do período de marcação"
-                          : !serviceId
-                            ? "escolha um serviço"
-                            : status === "holiday"
-                              ? `${dayStatusLabels.holiday}, ${closureByDay.get(day) ?? "Feriado"}`
-                              : status
-                                ? dayStatusLabels[status]
-                                : "a carregar";
+                        const description = status === "holiday"
+                          ? `${dayStatusLabels.holiday}, ${closureByDay.get(day) ?? "Feriado"}`
+                          : !inRange(day)
+                            ? "fora do período de marcação"
+                            : status === "closed"
+                              ? dayStatusLabels.closed
+                              : !serviceId
+                                ? "escolha um serviço para ver a disponibilidade"
+                                : status
+                                  ? dayStatusLabels[status]
+                                  : "a carregar";
                         return (
                           <td key={day} className="p-0">
                             <button
@@ -354,7 +375,9 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
                                 "flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl border text-sm font-bold transition focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring sm:h-16 sm:text-base",
                                 status
                                   ? statusClasses[status]
-                                  : "cursor-not-allowed border-transparent text-muted-foreground/70",
+                                  : inRange(day)
+                                    ? "border-border/70 bg-card text-primary hover:border-primary/30"
+                                    : "border-transparent text-muted-foreground/60",
                                 loading && "animate-pulse bg-muted",
                                 day === today && "ring-2 ring-primary/40",
                               )}
@@ -389,6 +412,27 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
             <CalendarCheck className="size-4 shrink-0 text-secondary" /> Marcações até 90 dias, na
             hora de Lisboa.
           </p>
+          <div className="mt-5 border-t border-border pt-4" aria-live="polite">
+            <h4 className="flex items-center gap-2 text-sm font-bold text-primary">
+              <CalendarOff className="size-4 text-secondary" /> Feriados e encerramentos deste mês
+            </h4>
+            {closures.isPending ? (
+              <p className="mt-2 text-sm text-muted-foreground">A consultar os feriados…</p>
+            ) : closures.isError ? (
+              <p className="mt-2 text-sm text-muted-foreground">Não foi possível apresentar os encerramentos.</p>
+            ) : monthClosures.length ? (
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                {monthClosures.map((closure) => (
+                  <li key={closure.day} className="flex items-start gap-2">
+                    <CalendarOff className="mt-0.5 size-4 shrink-0 text-primary/70" aria-hidden />
+                    <span><strong className="font-semibold text-primary">{Number(closure.day.slice(8))} {formatMonthKey(closure.day.slice(0, 7)).split(" de ")[0]}</strong> — {closure.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">Sem feriados ou encerramentos adicionais neste mês.</p>
+            )}
+          </div>
         </div>
       </div>
 
