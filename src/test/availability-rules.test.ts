@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   availabilityRangeError,
+  calendarDisplayStatus,
   dayStatus,
   dayStatusLabels,
   monthRequestRange,
@@ -84,6 +85,26 @@ describe("Estados do calendário público", () => {
   it("dia sem nenhuma hora livre está Sem vagas", () => {
     expect(dayStatusLabels[dayStatus([slot("11:00", "unavailable")], now)]).toBe("Sem vagas");
     expect(dayStatusLabels[dayStatus([slot("09:00", "unavailable")], now)]).toBe("Sem vagas");
+  });
+
+  it("mostra datas neutras, domingos e feriados sem serviço escolhido", () => {
+    const base = { inRange: true, serviceSelected: false, nowMs: now };
+    expect(calendarDisplayStatus("2026-12-10", base)).toBe("neutral");
+    expect(calendarDisplayStatus("2026-12-13", base)).toBe("closed");
+    expect(calendarDisplayStatus("2026-12-25", { ...base, closureName: "Natal" })).toBe("holiday");
+    expect(
+      calendarDisplayStatus("2026-12-25", { ...base, inRange: false, closureName: "Natal" }),
+    ).toBe("holiday");
+    expect(calendarDisplayStatus("2026-12-11", { ...base, inRange: false })).toBeNull();
+  });
+
+  it("mostra a disponibilidade real apenas depois de escolher o serviço", () => {
+    const base = { inRange: true, serviceSelected: true, nowMs: now };
+    expect(calendarDisplayStatus("2026-12-10", { ...base })).toBe("neutral");
+    expect(calendarDisplayStatus("2026-12-10", { ...base, slots: [] })).toBe("closed");
+    expect(
+      calendarDisplayStatus("2026-12-10", { ...base, slots: [slot("11:00", "available")] }),
+    ).toBe("available");
   });
 
   it("pede cada mês só entre hoje e 90 dias no futuro", () => {
