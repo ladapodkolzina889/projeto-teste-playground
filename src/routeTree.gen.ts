@@ -11,7 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AcessibilidadeRouteImport } from './routes/acessibilidade'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as LivroDeReclamacoesRouteImport } from './routes/livro-de-reclamacoes'
+import { Route as PoliticaDeCookiesRouteImport } from './routes/politica-de-cookies'
+import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as RegistoRouteImport } from './routes/registo'
 import { Route as AuthenticatedClienteRouteImport } from './routes/_authenticated/cliente'
 import { Route as AuthenticatedVeterinarioRouteImport } from './routes/_authenticated/veterinario'
@@ -25,9 +29,29 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcessibilidadeRoute = AcessibilidadeRouteImport.update({
+  id: '/acessibilidade',
+  path: '/acessibilidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LivroDeReclamacoesRoute = LivroDeReclamacoesRouteImport.update({
+  id: '/livro-de-reclamacoes',
+  path: '/livro-de-reclamacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDeCookiesRoute = PoliticaDeCookiesRouteImport.update({
+  id: '/politica-de-cookies',
+  path: '/politica-de-cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
+  id: '/politica-de-privacidade',
+  path: '/politica-de-privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegistoRoute = RegistoRouteImport.update({
@@ -49,14 +73,22 @@ const AuthenticatedVeterinarioRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acessibilidade': typeof AcessibilidadeRoute
   '/auth': typeof AuthRoute
+  '/livro-de-reclamacoes': typeof LivroDeReclamacoesRoute
+  '/politica-de-cookies': typeof PoliticaDeCookiesRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/registo': typeof RegistoRoute
   '/cliente': typeof AuthenticatedClienteRoute
   '/veterinario': typeof AuthenticatedVeterinarioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acessibilidade': typeof AcessibilidadeRoute
   '/auth': typeof AuthRoute
+  '/livro-de-reclamacoes': typeof LivroDeReclamacoesRoute
+  '/politica-de-cookies': typeof PoliticaDeCookiesRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/registo': typeof RegistoRoute
   '/cliente': typeof AuthenticatedClienteRoute
   '/veterinario': typeof AuthenticatedVeterinarioRoute
@@ -65,21 +97,47 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/acessibilidade': typeof AcessibilidadeRoute
   '/auth': typeof AuthRoute
+  '/livro-de-reclamacoes': typeof LivroDeReclamacoesRoute
+  '/politica-de-cookies': typeof PoliticaDeCookiesRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/registo': typeof RegistoRoute
   '/_authenticated/cliente': typeof AuthenticatedClienteRoute
   '/_authenticated/veterinario': typeof AuthenticatedVeterinarioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/registo' | '/cliente' | '/veterinario'
+  fullPaths:
+    | '/'
+    | '/acessibilidade'
+    | '/auth'
+    | '/livro-de-reclamacoes'
+    | '/politica-de-cookies'
+    | '/politica-de-privacidade'
+    | '/registo'
+    | '/cliente'
+    | '/veterinario'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/registo' | '/cliente' | '/veterinario'
+  to:
+    | '/'
+    | '/acessibilidade'
+    | '/auth'
+    | '/livro-de-reclamacoes'
+    | '/politica-de-cookies'
+    | '/politica-de-privacidade'
+    | '/registo'
+    | '/cliente'
+    | '/veterinario'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/acessibilidade'
     | '/auth'
+    | '/livro-de-reclamacoes'
+    | '/politica-de-cookies'
+    | '/politica-de-privacidade'
     | '/registo'
     | '/_authenticated/cliente'
     | '/_authenticated/veterinario'
@@ -88,7 +146,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AcessibilidadeRoute: typeof AcessibilidadeRoute
   AuthRoute: typeof AuthRoute
+  LivroDeReclamacoesRoute: typeof LivroDeReclamacoesRoute
+  PoliticaDeCookiesRoute: typeof PoliticaDeCookiesRoute
+  PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   RegistoRoute: typeof RegistoRoute
 }
 
@@ -108,11 +170,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/acessibilidade': {
+      id: '/acessibilidade'
+      path: '/acessibilidade'
+      fullPath: '/acessibilidade'
+      preLoaderRoute: typeof AcessibilidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livro-de-reclamacoes': {
+      id: '/livro-de-reclamacoes'
+      path: '/livro-de-reclamacoes'
+      fullPath: '/livro-de-reclamacoes'
+      preLoaderRoute: typeof LivroDeReclamacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-cookies': {
+      id: '/politica-de-cookies'
+      path: '/politica-de-cookies'
+      fullPath: '/politica-de-cookies'
+      preLoaderRoute: typeof PoliticaDeCookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-privacidade': {
+      id: '/politica-de-privacidade'
+      path: '/politica-de-privacidade'
+      fullPath: '/politica-de-privacidade'
+      preLoaderRoute: typeof PoliticaDePrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/registo': {
@@ -155,7 +245,11 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AcessibilidadeRoute: AcessibilidadeRoute,
   AuthRoute: AuthRoute,
+  LivroDeReclamacoesRoute: LivroDeReclamacoesRoute,
+  PoliticaDeCookiesRoute: PoliticaDeCookiesRoute,
+  PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   RegistoRoute: RegistoRoute,
 }
 export const routeTree = rootRouteImport
