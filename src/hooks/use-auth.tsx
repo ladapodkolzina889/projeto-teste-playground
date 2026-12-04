@@ -12,7 +12,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import type { AuthRole } from "@/lib/auth";
+import { parseAuthRole, type AuthRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
 interface AuthContextValue {
@@ -44,17 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", nextUser.id)
-        .eq("role", "vet")
-        .maybeSingle();
+      const { data, error } = await supabase.rpc("current_app_role");
 
       if (!active) return;
       if (error) console.error("Não foi possível ler o papel do utilizador", error);
       setUser(nextUser);
-      setRole(data?.role === "vet" ? "vet" : "client");
+      setRole(error ? null : parseAuthRole(data));
       setLoading(false);
     };
 
@@ -63,10 +58,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      void syncUser(session?.user ?? null);
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED" && event !== "TOKEN_REFRESHED") return;
+      // Do not call Supabase APIs inside the auth-state callback lock.
+      setTimeout(() => {
+        if (!active) return;
+        void syncUser(session?.user ?? null);
+        if (event === "SIGNED_OUT") queryClient.clear();
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      }, 0);
     });
 
     return () => {

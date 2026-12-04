@@ -21,7 +21,7 @@ export type PrivateNavItem = {
 };
 
 type PrivateShellProps = {
-  area: "cliente" | "veterinario";
+  area: "cliente" | "veterinario" | "administrador" | "secretariado";
   profileName: string;
   items: PrivateNavItem[];
   activeSection: string;
@@ -39,9 +39,10 @@ export function PrivateShell({
 }: PrivateShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { signOut } = useAuth();
+  const areaLabel = { cliente: "Área de cliente", veterinario: "Área clínica", administrador: "Área administrativa", secretariado: "Área de secretariado" }[area];
 
   const navigation = (mobile = false) => (
-    <nav aria-label={area === "cliente" ? "Área de cliente" : "Área clínica"} className="grid gap-2">
+    <nav aria-label={areaLabel} className="grid gap-2">
       {items.map((item) => {
         const Icon = item.icon;
         const active = item.id === activeSection;
@@ -96,7 +97,7 @@ export function PrivateShell({
         <Logo inverse />
         <div className="mt-10 rounded-xl border border-primary-foreground/15 bg-primary-foreground/5 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-highlight">
-            {area === "cliente" ? "Área de cliente" : "Área clínica"}
+            {areaLabel}
           </p>
           <p className="mt-2 truncate text-sm font-bold text-primary-foreground">{profileName}</p>
         </div>
@@ -115,7 +116,7 @@ export function PrivateShell({
           <SheetHeader className="text-left">
             <SheetTitle><Logo inverse /></SheetTitle>
             <SheetDescription className="text-primary-foreground/70">
-              {profileName} · {area === "cliente" ? "Área de cliente" : "Área clínica"}
+              {profileName} · {areaLabel}
             </SheetDescription>
           </SheetHeader>
           <div className="mt-5">{navigation(true)}</div>

@@ -1,7 +1,17 @@
-export type AuthRole = "client" | "vet";
+export type AuthRole = "client" | "vet" | "admin" | "secretary";
+
+export function parseAuthRole(role: unknown): AuthRole | null {
+  return role === "client" || role === "vet" || role === "admin" || role === "secretary" ? role : null;
+}
 
 export function destinationForRole(role: AuthRole | null | undefined) {
-  return role === "vet" ? "/veterinario" : "/cliente";
+  switch (role) {
+    case "vet": return "/veterinario";
+    case "admin": return "/administrador";
+    case "secretary": return "/secretariado";
+    case "client": return "/cliente";
+    default: return "/auth";
+  }
 }
 
 export function authErrorMessage(message: string): string {
