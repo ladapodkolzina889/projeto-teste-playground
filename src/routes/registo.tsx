@@ -187,7 +187,7 @@ function RegisterPage() {
             {isSubmitting ? "A criar conta…" : "Criar conta de cliente"} <UserRoundPlus />
           </Button>
           <p className="text-center text-xs leading-5 text-muted-foreground">
-            As contas profissionais são criadas apenas pela administração da clínica.
+            As contas profissionais são criadas ou aprovadas apenas pela administração da clínica.
           </p>
         </form>
       )}
