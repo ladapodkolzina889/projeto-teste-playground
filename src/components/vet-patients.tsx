@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 const patientFilters: PatientFilter[] = ["active", "archived", "deceased", "all"];
 import { uploadPetFile } from "@/lib/storage";
+import { MicrochipField } from "@/components/microchip-field";
 
 export function VetPatients({ pets, records, history }: { pets: VetPet[]; records: MedicalRecord[]; history: StatusHistoryEntry[] }) {
   const [search, setSearch] = useState("");
@@ -171,7 +172,7 @@ function VetPetEditDialog({ pet, onClose }: { pet: VetPet; onClose: () => void }
             <div className="grid gap-2"><Label htmlFor="vet-pet-breed">Raça (opcional)</Label><Input id="vet-pet-breed" maxLength={120} value={breed} onChange={event => setBreed(event.target.value)} /></div>
             <div className="grid gap-2"><Label htmlFor="vet-pet-birth">Data de nascimento</Label><PtDateInput id="vet-pet-birth" max={todayDateKey()} value={birthDate} onValueChange={setBirthDate} /></div>
             <div className="grid gap-2"><Label htmlFor="vet-pet-weight">Peso (kg)</Label><Input id="vet-pet-weight" type="number" min="0.01" max="1000" step="0.01" value={weight} onChange={event => setWeight(event.target.value)} /></div>
-            <div className="grid gap-2"><Label htmlFor="vet-pet-microchip">Microchip (opcional)</Label><Input id="vet-pet-microchip" maxLength={80} value={microchip} onChange={event => setMicrochip(event.target.value)} /></div>
+            <MicrochipField id="vet-pet-microchip" value={microchip} onChange={setMicrochip} />
           </div>
           {mutation.isError ? <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p> : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

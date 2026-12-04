@@ -23,6 +23,7 @@ import { groupPetsByStatus, type MedicalRecord, type Pet } from "@/lib/clinic";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { uploadPetFile } from "@/lib/storage";
+import { MicrochipField } from "@/components/microchip-field";
 
 const emptyForm = {
   name: "",
@@ -187,7 +188,7 @@ export function PetFormDialog({ pet, onClose }: { pet: Pet | null; onClose: () =
             <Field label="Raça" id="pet-breed"><Input id="pet-breed" maxLength={120} value={form.breed} onChange={(e) => update("breed", e.target.value)} /></Field>
             <Field label="Data de nascimento" id="pet-birth"><PtDateInput id="pet-birth" max={todayDateKey()} value={form.birthDate} onValueChange={(value) => update("birthDate", value)} /></Field>
             <Field label="Peso (kg)" id="pet-weight"><Input id="pet-weight" type="number" min="0.01" max="1000" step="0.01" value={form.weight} onChange={(e) => update("weight", e.target.value)} /></Field>
-            <Field label="Microchip" id="pet-chip"><Input id="pet-chip" maxLength={80} value={form.microchip} onChange={(e) => update("microchip", e.target.value)} /></Field>
+            <MicrochipField id="pet-chip" value={form.microchip} onChange={value => update("microchip", value)} />
           </div>
           <div className="rounded-xl border bg-muted p-4">
             <Label htmlFor="pet-photo" className="flex items-center gap-2"><Camera className="size-4 text-secondary" /> Fotografia</Label>
