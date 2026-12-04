@@ -24,7 +24,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { mode?: "forgot" | "reset" } => ({ mode: search.mode === "forgot" || search.mode === "reset" ? search.mode : undefined }),
+  validateSearch: (search: Record<string, unknown>): { mode?: "forgot" | "reset" | undefined } => ({ mode: search["mode"] === "forgot" || search["mode"] === "reset" ? search["mode"] : undefined }),
   head: () => ({
     meta: [
       { title: "Entrar | VitaVet" },
