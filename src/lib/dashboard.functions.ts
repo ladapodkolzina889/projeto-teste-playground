@@ -1,5 +1,6 @@
 import { redirect } from "@tanstack/react-router";
 import { destinationForRole, parseAuthRole } from "@/lib/auth";
+import { clinicalObjectPath } from "@/lib/file-references";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -129,7 +130,10 @@ const recordInput = z.object({
   description: z.string().trim().max(4000),
   dateAdministered: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   nextDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")),
-  fileUrl: z.string().url().max(2000).or(z.literal("")),
+  fileUrl: z.string().max(2000),
+}).refine(data => !data.fileUrl || clinicalObjectPath(data.fileUrl, data.petId) !== null, {
+  message: "Ficheiro clínico inválido.",
+  path: ["fileUrl"],
 });
 
 export const getClientPortal = createServerFn({ method: "GET" })
