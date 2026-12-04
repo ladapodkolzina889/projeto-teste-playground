@@ -59,7 +59,7 @@ function VetDashboard() {
   return (
     <PrivateShell area="veterinario" profileName={data.profile.full_name} items={navItems} activeSection={section} onSectionChange={(next) => updateSearch({ section: next as VetSection })}>
       {section === "agenda" ? <VetAgenda appointments={data.appointments} blocks={data.blocks} closures={data.closures} date={date} view={view} onDateChange={(next) => updateSearch({ date: next })} onViewChange={(next) => updateSearch({ view: next })} /> : null}
-      {section === "patients" ? <VetPatients pets={data.pets} records={data.records} /> : null}
+      {section === "patients" ? <VetPatients pets={data.pets} records={data.records} history={data.history} /> : null}
     </PrivateShell>
   );
 }

@@ -42,6 +42,10 @@ const pet: Pet = {
   photo_url: null,
   notes: null,
   created_at: "2026-01-01T00:00:00+00:00",
+  patient_status: "active",
+  clinical_status: "unknown",
+  deceased_at: null,
+  archived_at: null,
 };
 
 function futureSlot(hour: number) {
@@ -122,6 +126,15 @@ describe("Marcação com vaga escolhida no calendário público", () => {
       "Este horário foi ocupado entretanto",
     );
     expect(screen.getByText("Quando fica consigo?")).toBeInTheDocument();
+  });
+
+  it("não oferece animais arquivados ou falecidos para marcação", async () => {
+    getAvailableSlots.mockResolvedValue([chosen]);
+    renderBooking([pet, { ...pet, id: "1b0f4d3a-58a1-4f0e-9d0c-6f1f5c1b2a44", name: "Mia", patient_status: "archived" }, { ...pet, id: "2c0f4d3a-58a1-4f0e-9d0c-6f1f5c1b2a55", name: "Bolinha", patient_status: "deceased" }]);
+
+    expect(screen.getByRole("button", { name: "Escolher Rex" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Escolher Mia" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Escolher Bolinha" })).toBeNull();
   });
 
   it("permite adicionar um animal sem perder a vaga quando o cliente ainda não tem nenhum", async () => {

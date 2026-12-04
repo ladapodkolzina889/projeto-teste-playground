@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { bookAppointment, getAvailableSlots, getDayClosure } from "@/lib/dashboard.functions";
 import { dayStatusLabels } from "@/lib/availability";
-import { isHomeVisitService, type Pet, type Service } from "@/lib/clinic";
+import { canBookForPet, isHomeVisitService, type Pet, type Service } from "@/lib/clinic";
 import { appointmentDateKey, formatAppointmentTime, formatLongDateKey, todayDateKey } from "@/lib/format";
 import { clearPendingBooking, readPendingBooking } from "@/lib/pending-booking";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ const sameInstant = (a: string, b: string) => new Date(a).getTime() === new Date
 class SlotTakenError extends Error {}
 
 export function ClientBooking({
-  pets,
+  pets: allPets,
   services,
   defaultAddress,
   onBooked,
@@ -46,6 +46,8 @@ export function ClientBooking({
   defaultAddress: string | null;
   onBooked: () => void;
 }) {
+  // Animais arquivados ou falecidos não podem ter novas marcações.
+  const pets = useMemo(() => allPets.filter(canBookForPet), [allPets]);
   // Vaga escolhida no calendário público antes de iniciar sessão (rota sem renderização no servidor).
   const [preselected] = useState(() => {
     const pending = readPendingBooking();
@@ -145,7 +147,7 @@ export function ClientBooking({
         <div className="mt-8 rounded-3xl border bg-card p-10 text-center">
           <PawPrint className="mx-auto size-10 text-secondary" />
           <h2 className="mt-4 text-xl font-extrabold text-primary">Comece por adicionar um pet</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Precisa de ter pelo menos um animal registado antes de marcar.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{allPets.length ? "Só é possível marcar consultas para animais ativos. Adicione um animal para continuar." : "Precisa de ter pelo menos um animal registado antes de marcar."}</p>
           {chosenSlotSummary ? <p className="mt-4 text-sm font-bold text-primary">A sua vaga fica guardada: {chosenSlotSummary}</p> : null}
           <Button variant="secondary" className="mt-6 rounded-full" onClick={() => setAddingPet(true)}><Plus /> Adicionar animal</Button>
         </div>

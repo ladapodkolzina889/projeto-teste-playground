@@ -164,43 +164,104 @@ export type Database = {
           },
         ]
       }
+      pet_status_history: {
+        Row: {
+          change_type: string
+          changed_by: string
+          created_at: string
+          id: string
+          new_status: string
+          notes: string | null
+          pet_id: string
+          previous_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_type: string
+          changed_by: string
+          created_at?: string
+          id?: string
+          new_status: string
+          notes?: string | null
+          pet_id: string
+          previous_status: string
+        }
+        Update: {
+          change_type?: string
+          changed_by?: string
+          created_at?: string
+          id?: string
+          new_status?: string
+          notes?: string | null
+          pet_id?: string
+          previous_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_status_history_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pets: {
         Row: {
+          archived_at: string | null
           birth_date: string | null
           breed: string | null
+          clinical_status: string
           created_at: string
+          deceased_at: string | null
           id: string
           microchip: string | null
           name: string
           notes: string | null
           owner_id: string
+          patient_status: string
           photo_url: string | null
           species: string
           weight: number | null
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           birth_date?: string | null
           breed?: string | null
+          clinical_status?: string
           created_at?: string
+          deceased_at?: string | null
           id?: string
           microchip?: string | null
           name: string
           notes?: string | null
           owner_id: string
+          patient_status?: string
           photo_url?: string | null
           species: string
           weight?: number | null
         }
         Update: {
+          archived_at?: string | null
           birth_date?: string | null
           breed?: string | null
+          clinical_status?: string
           created_at?: string
+          deceased_at?: string | null
           id?: string
           microchip?: string | null
           name?: string
           notes?: string | null
           owner_id?: string
+          patient_status?: string
           photo_url?: string | null
           species?: string
           weight?: number | null
@@ -371,6 +432,23 @@ export type Database = {
           slot_start: string
           status: string
         }[]
+      }
+      reactivate_pet: {
+        Args: { p_notes?: string; p_pet_id: string }
+        Returns: undefined
+      }
+      set_pet_clinical_status: {
+        Args: { p_notes?: string; p_pet_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_pet_patient_status: {
+        Args: {
+          p_deceased_at?: string
+          p_notes?: string
+          p_pet_id: string
+          p_status: string
+        }
+        Returns: number
       }
     }
     Enums: {

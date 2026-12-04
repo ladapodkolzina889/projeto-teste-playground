@@ -67,10 +67,13 @@ export const getPublicClosures = createServerFn({ method: "GET" })
       throw new Error("Mês fora do período de marcação.");
     }
     const dates = monthDateKeys(data.month);
+    const from = dates[0];
+    const to = dates[dates.length - 1];
+    if (!from || !to) throw new Error("Mês inválido.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: closures, error } = await supabaseAdmin.rpc("get_closures", {
-      p_from: dates[0],
-      p_to: dates[dates.length - 1],
+      p_from: from,
+      p_to: to,
     });
     if (error) {
       console.error("Erro ao consultar os feriados do mês", error);

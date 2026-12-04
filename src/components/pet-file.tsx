@@ -4,6 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  clinicalStatusLabels,
+  clinicalStatusOf,
+  patientStatusLabels,
+  patientStatusOf,
   recordTypeLabels,
   recordsForTab,
   type MedicalRecord,
@@ -25,6 +29,38 @@ export function PetAvatar({ pet, className }: { pet: Pick<Pet, "name" | "photo_u
   );
 }
 
+/** Estado do paciente e estado clínico; para falecidos mostra apenas o primeiro. */
+export function PetStatusBadges({
+  pet,
+  hideActive = false,
+  className,
+}: {
+  pet: Pick<Pet, "patient_status" | "clinical_status">;
+  hideActive?: boolean;
+  className?: string;
+}) {
+  const patient = patientStatusOf(pet);
+  return (
+    <span className={cn("flex flex-wrap gap-1.5", className)}>
+      {patient === "active" && hideActive ? null : (
+        <span
+          className={cn(
+            "inline-flex rounded-full px-2.5 py-1 text-xs font-bold",
+            patient === "active" ? "bg-secondary/15 text-primary" : "border bg-muted text-muted-foreground",
+          )}
+        >
+          {patientStatusLabels[patient]}
+        </span>
+      )}
+      {patient === "deceased" ? null : (
+        <span className="inline-flex rounded-full bg-highlight px-2.5 py-1 text-xs font-bold text-primary">
+          {clinicalStatusLabels[clinicalStatusOf(pet)]}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function PetFile({ pet, records }: { pet: Pet; records: MedicalRecord[] }) {
   const prevention = recordsForTab(records, "prevention");
   const history = recordsForTab(records, "history");
@@ -38,6 +74,7 @@ export function PetFile({ pet, records }: { pet: Pet; records: MedicalRecord[] }
           <p className="mt-1 text-sm text-muted-foreground">
             {[pet.species, pet.breed].filter(Boolean).join(" · ")}
           </p>
+          <PetStatusBadges pet={pet} className="mt-3" />
         </div>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -45,6 +82,7 @@ export function PetFile({ pet, records }: { pet: Pet; records: MedicalRecord[] }
         <Detail label="Peso" value={pet.weight !== null ? `${pet.weight} kg` : "Não indicado"} />
         <Detail label="Microchip" value={pet.microchip || "Não indicado"} />
         <Detail label="Registos" value={String(records.length)} />
+        {pet.deceased_at ? <Detail label="Data de falecimento" value={formatDate(pet.deceased_at)} /> : null}
       </dl>
 
       <Tabs defaultValue="prevention" className="mt-7">

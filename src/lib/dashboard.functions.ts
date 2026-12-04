@@ -11,6 +11,7 @@ import type {
   RecordType,
   VetAppointment,
   ClinicClosure,
+  StatusHistoryEntry,
   VetPet,
 } from "@/lib/clinic";
 import { todayDateKey, parsePtDate, formatDate } from "@/lib/format";
@@ -49,6 +50,19 @@ function databaseMessage(error: { message: string; code?: string }, fallback: st
     "Este dia já é feriado nacional.",
     "Indique o nome do dia de encerramento.",
     "Existem consultas neste dia. Trate delas antes de encerrar a clínica.",
+    "Este animal já não pode ter novas marcações.",
+    "O estado do paciente só pode ser alterado pela equipa veterinária na ficha clínica.",
+    "Acesso reservado a veterinários.",
+    "Paciente não encontrado.",
+    "Não é possível alterar o estado clínico de um paciente falecido.",
+    "O paciente já tem este estado clínico.",
+    "O falecimento deste paciente já está registado.",
+    "Só é possível arquivar pacientes ativos.",
+    "Indique a data de falecimento.",
+    "A data de falecimento não pode ser futura.",
+    "A data de falecimento não pode ser anterior à data de nascimento.",
+    "Um paciente falecido não pode ser reativado.",
+    "Só é possível reativar pacientes arquivados.",
   ];
   // A base de dados indica o nome do feriado: "A clínica está encerrada neste dia (Natal)."
   const closure = error.message.match(/A clínica está encerrada neste dia \([^)]{1,120}\)\./);
@@ -277,7 +291,7 @@ export const getVetPortal = createServerFn({ method: "GET" })
     if (!(await isVet(supabase, userId))) throw redirect({ to: "/cliente" });
 
     const year = Number(todayDateKey().slice(0, 4));
-    const [profile, pets, records, appointments, blocks, closures] = await Promise.all([
+    const [profile, pets, records, appointments, blocks, closures, history] = await Promise.all([
       supabase.from("profiles").select("full_name, email").eq("id", userId).single(),
       supabase
         .from("pets")
@@ -292,10 +306,15 @@ export const getVetPortal = createServerFn({ method: "GET" })
         .limit(500),
       supabase.from("schedule_blocks").select("*").order("starts_at", { ascending: true }).limit(300),
       supabase.rpc("get_closures", { p_from: `${year}-01-01`, p_to: `${year + 1}-12-31` }),
+      supabase
+        .from("pet_status_history")
+        .select("*, profiles!pet_status_history_changed_by_fkey(full_name)")
+        .order("created_at", { ascending: false })
+        .limit(1000),
     ]);
 
     const error =
-      profile.error ?? pets.error ?? records.error ?? appointments.error ?? blocks.error ?? closures.error;
+      profile.error ?? pets.error ?? records.error ?? appointments.error ?? blocks.error ?? closures.error ?? history.error;
     if (error) throw databaseMessage(error, "Não foi possível carregar a área clínica.");
 
     return {
@@ -305,6 +324,7 @@ export const getVetPortal = createServerFn({ method: "GET" })
       appointments: (appointments.data ?? []) as VetAppointment[],
       blocks: blocks.data ?? [],
       closures: (closures.data ?? []).map(toClosure),
+      history: (history.data ?? []) as StatusHistoryEntry[],
     };
   });
 
@@ -387,5 +407,79 @@ export const addMedicalRecord = createServerFn({ method: "POST" })
       file_url: data.fileUrl || null,
     });
     if (error) throw databaseMessage(error, "Não foi possível adicionar o registo clínico.");
+    return { ok: true };
+  });
+
+const statusNotes = z.string().trim().max(1000);
+
+// Consultas futuras que serão canceladas se o paciente for arquivado ou dado como falecido.
+export const getPetFutureAppointments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ petId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { data: rows, error } = await context.supabase
+      .from("appointments")
+      .select("id, appointment_date, status, services(name)")
+      .eq("pet_id", data.petId)
+      .gt("appointment_date", new Date().toISOString())
+      .in("status", ["pending", "confirmed"])
+      .order("appointment_date", { ascending: true })
+      .limit(100);
+    if (error) throw databaseMessage(error, "Não foi possível consultar as marcações futuras.");
+    return (rows ?? []).map((row) => ({
+      id: row.id,
+      appointmentDate: row.appointment_date,
+      status: row.status,
+      serviceName: row.services?.name ?? "Serviço",
+    }));
+  });
+
+export const updatePetClinicalStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    petId: z.string().uuid(),
+    status: z.enum(["unknown", "healthy", "observation", "treatment", "recovery", "chronic"]),
+    notes: statusNotes,
+  }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.rpc("set_pet_clinical_status", {
+      p_pet_id: data.petId,
+      p_status: data.status,
+      p_notes: data.notes,
+    });
+    if (error) throw databaseMessage(error, "Não foi possível atualizar o estado clínico.");
+    return { ok: true };
+  });
+
+// Arquivar ou registar falecimento: estado, histórico e cancelamentos numa só operação na base de dados.
+export const changePatientStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    petId: z.string().uuid(),
+    status: z.enum(["archived", "deceased"]),
+    deceasedAt: dayKey.or(z.literal("")),
+    notes: statusNotes,
+  }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { data: cancelled, error } = await context.supabase.rpc("set_pet_patient_status", {
+      p_pet_id: data.petId,
+      p_status: data.status,
+      p_notes: data.notes,
+      ...(data.status === "deceased" && data.deceasedAt ? { p_deceased_at: data.deceasedAt } : {}),
+    });
+    if (error) throw databaseMessage(error, "Não foi possível alterar o estado do paciente.");
+    return { cancelled: cancelled ?? 0 };
+  });
+
+export const reactivatePatient = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ petId: z.string().uuid(), notes: statusNotes }))
+  .handler(async ({ data, context }) => {
+    await requireVet(context.supabase, context.userId);
+    const { error } = await context.supabase.rpc("reactivate_pet", { p_pet_id: data.petId, p_notes: data.notes });
+    if (error) throw databaseMessage(error, "Não foi possível reativar o paciente.");
     return { ok: true };
   });

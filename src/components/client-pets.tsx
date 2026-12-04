@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Camera, Edit3, PawPrint, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { PetAvatar, PetFile } from "@/components/pet-file";
+import { PetAvatar, PetFile, PetStatusBadges } from "@/components/pet-file";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +19,9 @@ import { todayDateKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { savePet } from "@/lib/dashboard.functions";
-import type { MedicalRecord, Pet } from "@/lib/clinic";
+import { groupPetsByStatus, type MedicalRecord, type Pet } from "@/lib/clinic";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { uploadPetFile } from "@/lib/storage";
 
 const emptyForm = {
@@ -36,6 +38,8 @@ type PetFormState = typeof emptyForm;
 export function ClientPets({ pets, records }: { pets: Pet[]; records: MedicalRecord[] }) {
   const [formPet, setFormPet] = useState<Pet | null | undefined>(undefined);
   const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
+  const groups = groupPetsByStatus(pets);
+  const recordCount = (pet: Pet) => records.filter((record) => record.pet_id === pet.id).length;
 
   return (
     <section>
@@ -46,39 +50,44 @@ export function ClientPets({ pets, records }: { pets: Pet[]; records: MedicalRec
         action={<Button variant="secondary" onClick={() => setFormPet(null)}><Plus /> Adicionar pet</Button>}
       />
 
-      {pets.length ? (
+      {groups.active.length ? (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {pets.map((pet) => (
-            <article key={pet.id} className="group overflow-hidden rounded-2xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg">
-              <button type="button" className="w-full p-5 text-left" onClick={() => setSelectedPet(pet)}>
-                <div className="flex items-center gap-4">
-                  <PetAvatar pet={pet} className="size-20" />
-                  <div className="min-w-0">
-                    <h2 className="truncate text-xl font-extrabold text-primary">{pet.name}</h2>
-                    <p className="mt-1 truncate text-sm text-muted-foreground">{[pet.species, pet.breed].filter(Boolean).join(" · ")}</p>
-                    <span className="mt-3 inline-flex rounded-full bg-highlight px-2.5 py-1 text-xs font-bold text-primary">
-                      {records.filter((record) => record.pet_id === pet.id).length} registos clínicos
-                    </span>
-                  </div>
-                </div>
-                <span className="mt-5 block text-sm font-bold text-primary group-hover:underline">Abrir ficha completa</span>
-              </button>
-              <div className="border-t p-3">
-                <Button variant="ghost" size="sm" className="w-full" onClick={() => setFormPet(pet)}>
-                  <Edit3 /> Editar dados
-                </Button>
-              </div>
-            </article>
+          {groups.active.map((pet) => (
+            <PetCard key={pet.id} pet={pet} recordCount={recordCount(pet)} onOpen={() => setSelectedPet(pet)} onEdit={() => setFormPet(pet)} />
           ))}
         </div>
       ) : (
         <div className="mt-8 rounded-3xl border border-dashed bg-card p-10 text-center">
           <PawPrint className="mx-auto size-10 text-secondary" />
-          <h2 className="mt-4 text-xl font-extrabold text-primary">Ainda não registou nenhum animal</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">Adicione o primeiro pet para poder marcar consultas e consultar a ficha clínica.</p>
-          <Button variant="secondary" className="mt-6" onClick={() => setFormPet(null)}><Plus /> Adicionar o primeiro pet</Button>
+          <h2 className="mt-4 text-xl font-extrabold text-primary">{pets.length ? "Não tem animais ativos" : "Ainda não registou nenhum animal"}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">{pets.length ? "Adicione um animal para poder marcar consultas. As fichas anteriores continuam disponíveis abaixo." : "Adicione o primeiro pet para poder marcar consultas e consultar a ficha clínica."}</p>
+          <Button variant="secondary" className="mt-6" onClick={() => setFormPet(null)}><Plus /> {pets.length ? "Adicionar pet" : "Adicionar o primeiro pet"}</Button>
         </div>
       )}
+
+      {groups.archived.length ? (
+        <div className="mt-12">
+          <h2 className="text-lg font-extrabold text-primary">Arquivados</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Fichas arquivadas pela clínica. Pode consultar o historial, mas não marcar novas consultas.</p>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {groups.archived.map((pet) => (
+              <PetCard key={pet.id} pet={pet} recordCount={recordCount(pet)} onOpen={() => setSelectedPet(pet)} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {groups.deceased.length ? (
+        <div className="mt-12">
+          <h2 className="text-lg font-extrabold text-primary">Em memória</h2>
+          <p className="mt-1 text-sm text-muted-foreground">As fichas e o historial clínico continuam disponíveis para consulta.</p>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {groups.deceased.map((pet) => (
+              <PetCard key={pet.id} pet={pet} recordCount={recordCount(pet)} onOpen={() => setSelectedPet(pet)} />
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {formPet !== undefined ? (
         <PetFormDialog key={formPet?.id ?? "new"} pet={formPet} onClose={() => setFormPet(undefined)} />
@@ -94,6 +103,38 @@ export function ClientPets({ pets, records }: { pets: Pet[]; records: MedicalRec
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+/** Cartão de um animal; sem "Editar dados" quando a ficha é só de consulta (arquivado ou falecido). */
+function PetCard({ pet, recordCount, onOpen, onEdit }: { pet: Pet; recordCount: number; onOpen: () => void; onEdit?: () => void }) {
+  const deceased = pet.patient_status === "deceased";
+  return (
+    <article className={cn("group overflow-hidden rounded-2xl border bg-card shadow-xs transition hover:shadow-lg", deceased ? "bg-muted/60" : "hover:-translate-y-0.5")}>
+      <button type="button" className="w-full p-5 text-left" onClick={onOpen}>
+        <div className="flex items-center gap-4">
+          <PetAvatar pet={pet} className={cn("size-20", deceased && "grayscale")} />
+          <div className="min-w-0">
+            <h3 className="truncate text-xl font-extrabold text-primary">{pet.name}</h3>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{[pet.species, pet.breed].filter(Boolean).join(" · ")}</p>
+            {deceased ? (
+              <p className="mt-3 text-xs font-semibold text-muted-foreground">{pet.deceased_at ? `Faleceu a ${formatDate(pet.deceased_at)}` : "Falecido"}</p>
+            ) : (
+              <PetStatusBadges pet={pet} hideActive className="mt-3" />
+            )}
+            <p className="mt-2 text-xs font-semibold text-muted-foreground">{recordCount} registos clínicos</p>
+          </div>
+        </div>
+        <span className="mt-5 block text-sm font-bold text-primary group-hover:underline">Abrir ficha completa</span>
+      </button>
+      {onEdit ? (
+        <div className="border-t p-3">
+          <Button variant="ghost" size="sm" className="w-full" onClick={onEdit}>
+            <Edit3 /> Editar dados
+          </Button>
+        </div>
+      ) : null}
+    </article>
   );
 }
 
