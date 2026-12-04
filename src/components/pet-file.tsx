@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { downloadClinicalFile } from "@/lib/storage";
 import { CalendarClock, Download, FileText, PawPrint, Syringe } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -155,11 +158,7 @@ export function RecordList({ records, empty }: { records: MedicalRecord[]; empty
                 ) : null}
               </div>
               {record.file_url ? (
-                <Button asChild variant="outline" size="sm" className="shrink-0">
-                  <a href={record.file_url} target="_blank" rel="noreferrer" download>
-                    <Download /> Descarregar
-                  </a>
-                </Button>
+                <ClinicalDownload reference={record.file_url} petId={record.pet_id} />
               ) : null}
             </div>
           </li>
@@ -167,4 +166,14 @@ export function RecordList({ records, empty }: { records: MedicalRecord[]; empty
       })}
     </ul>
   );
+}
+
+function ClinicalDownload({ reference, petId }: { reference: string; petId: string }) {
+  const [busy, setBusy] = useState(false);
+  return <Button type="button" variant="outline" size="sm" className="shrink-0" disabled={busy} onClick={async () => {
+    setBusy(true);
+    try { await downloadClinicalFile(reference, petId); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível descarregar o ficheiro."); }
+    finally { setBusy(false); }
+  }}><Download /> {busy ? "A descarregar…" : "Descarregar"}</Button>;
 }
