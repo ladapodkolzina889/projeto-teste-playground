@@ -44,22 +44,31 @@ function StaffDialog({staff,onClose}:{staff:Staff|null;onClose:()=>void}){
   const [role,setRole]=useState<"vet"|"secretary">(staff?.role??"vet");
   const [active,setActive]=useState(staff?.active??true);
   const [password,setPassword]=useState("");
-  const create=useServerFn(createStaffMember),edit=useServerFn(editStaffMember);
+  const create=useServerFn(createStaffMember),edit=useServerFn(editStaffMember),reload=useServerFn(getAdminPortal);
   const qc=useQueryClient();
   const mutation=useMutation({mutationFn:async()=>{
-    const fields={fullName,phone,specialty,role,active};
-    return staff?edit({data:{...fields,id:staff.id}}):create({data:{...fields,email,password}});
-  },onSuccess:async()=>{setPassword("");await qc.invalidateQueries({queryKey:["admin-portal"]});toast.success("Profissional guardado.");onClose()},onError:e=>toast.error(e.message)});
-  return <Dialog open onOpenChange={open=>{if(!open&&!mutation.isPending)onClose()}}><DialogContent className="max-h-[92vh] overflow-y-auto"><DialogHeader><DialogTitle>{staff?"Editar profissional":"Adicionar profissional"}</DialogTitle><DialogDescription>As contas inativas perdem as permissões profissionais. O historial é preservado.</DialogDescription></DialogHeader><form className="grid gap-4" onSubmit={e=>{e.preventDefault();if(!mutation.isPending)mutation.mutate()}}>
+    const fields={fullName:fullName.trim(),phone:phone.trim(),specialty:specialty.trim(),role,active};
+    if(fields.fullName.length<2) throw new Error("Indique o nome completo.");
+    if(!staff && password.length<12) throw new Error("A palavra-passe deve ter pelo menos 12 caracteres.");
+    const result=staff?await edit({data:{...fields,id:staff.id}}):await create({data:{...fields,email:email.trim().toLowerCase(),password}});
+    if(result?.ok!==true) throw new Error("O servidor não confirmou a gravação. Tente novamente.");
+    const portal=await reload();
+    if(!portal?.staff) throw new Error("Não foi possível verificar a gravação. Atualize a página antes de tentar novamente.");
+    qc.setQueryData(["admin-portal"],portal);
+    const saved=portal.staff.find(s=>staff?s.id===staff.id:s.email.toLowerCase()===email.trim().toLowerCase());
+    if(!saved || saved.role!==role || saved.active!==active || saved.fullName!==fields.fullName) throw new Error("Não foi possível confirmar os dados guardados. Atualize a lista antes de tentar novamente.");
+    return result;
+  },onSuccess:()=>{setPassword("");toast.success("Profissional guardado.");onClose()},onError:e=>toast.error(e instanceof Error?e.message:"Não foi possível guardar o profissional.")});
+  return <Dialog open onOpenChange={open=>{if(!open&&!mutation.isPending)onClose()}}><DialogContent className="max-h-[92vh] overflow-y-auto" onInteractOutside={event=>event.preventDefault()} onEscapeKeyDown={event=>{if(mutation.isPending)event.preventDefault()}}><DialogHeader><DialogTitle>{staff?"Editar profissional":"Adicionar profissional"}</DialogTitle><DialogDescription>As contas inativas perdem as permissões profissionais. O historial é preservado.</DialogDescription></DialogHeader><form className="grid gap-4" onSubmit={e=>{e.preventDefault();e.stopPropagation();if(!mutation.isPending)mutation.mutate()}}>
     <div><Label htmlFor="staff-name">Nome completo</Label><Input id="staff-name" required minLength={2} maxLength={100} value={fullName} onChange={e=>setName(e.target.value)}/></div>
     <div><Label htmlFor="staff-email">Email</Label><Input id="staff-email" type="email" required readOnly={!!staff} value={email} onChange={e=>setEmail(e.target.value)}/></div>
     {!staff?<div><Label htmlFor="staff-password">Palavra-passe inicial (mín. 12 caracteres)</Label><Input id="staff-password" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)}/></div>:null}
-    <div><Label htmlFor="staff-role">Função</Label><Select value={role} onValueChange={v=>setRole(v as "vet"|"secretary")}><SelectTrigger id="staff-role"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="vet">Veterinário</SelectItem><SelectItem value="secretary">Secretariado</SelectItem></SelectContent></Select></div>
+    <div><Label htmlFor="staff-role">Função</Label><Select value={role} onValueChange={v=>setRole(v as "vet"|"secretary")}><SelectTrigger id="staff-role" type="button"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="vet">Veterinário</SelectItem><SelectItem value="secretary">Secretariado</SelectItem></SelectContent></Select></div>
     <div><Label htmlFor="staff-phone">Telemóvel</Label><Input id="staff-phone" type="tel" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></div>
     <div><Label htmlFor="staff-specialty">Especialidade</Label><Input id="staff-specialty" maxLength={160} value={specialty} onChange={e=>setSpecialty(e.target.value)}/></div>
     <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={e=>setActive(e.target.checked)}/> Conta ativa</label>
     {staff?.active&&!active?<p role="status" className="text-sm text-destructive">O acesso profissional será retirado ao guardar.</p>:null}
-    {mutation.isError?<p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>:null}
-    <Button type="submit" variant="secondary" disabled={mutation.isPending}>{mutation.isPending?"A guardar…":"Guardar profissional"}</Button>
+    {mutation.isError?<div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{mutation.error instanceof Error?mutation.error.message:"Não foi possível guardar o profissional. Tente novamente."}</div>:null}
+    <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={mutation.isPending} onClick={onClose}>Cancelar</Button><Button className="flex-1" type="submit" variant="secondary" disabled={mutation.isPending}>{mutation.isPending?"A guardar e verificar…":"Guardar profissional"}</Button></div>
   </form></DialogContent></Dialog>
 }
