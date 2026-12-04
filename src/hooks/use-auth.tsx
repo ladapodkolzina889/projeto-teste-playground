@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { parseAuthRole, type AuthRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { useRecoveryUserId } from "@/lib/password-recovery";
 
 interface AuthContextValue {
   user: User | null;
@@ -31,6 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const recoveryUserId = useRecoveryUserId();
+  useEffect(() => {
+    if (recoveryUserId) void navigate({ to: "/auth", search: { mode: "reset" }, replace: true });
+  }, [recoveryUserId, navigate]);
 
   useEffect(() => {
     let active = true;
@@ -58,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED" && event !== "TOKEN_REFRESHED") return;
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED" && event !== "TOKEN_REFRESHED" && event !== "PASSWORD_RECOVERY") return;
       // Do not call Supabase APIs inside the auth-state callback lock.
       setTimeout(() => {
         if (!active) return;

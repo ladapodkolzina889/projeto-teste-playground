@@ -6,6 +6,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { AuthLayout } from "@/components/auth-layout";
+import { ForgotPassword, ResetPassword } from "@/components/password-recovery";
+import { useRecoveryUserId } from "@/lib/password-recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +24,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { mode?: "forgot" | "reset" } => ({ mode: search.mode === "forgot" || search.mode === "reset" ? search.mode : undefined }),
   head: () => ({
     meta: [
       { title: "Entrar | VitaVet" },
@@ -38,8 +41,16 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: LoginPage,
+  component: AuthPage,
 });
+
+function AuthPage() {
+  const { mode } = Route.useSearch();
+  const recoveryUserId = useRecoveryUserId();
+  if (mode === "reset" || recoveryUserId) return <ResetPassword />;
+  if (mode === "forgot") return <ForgotPassword />;
+  return <LoginPage />;
+}
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -132,6 +143,7 @@ function LoginPage() {
               </p>
             ) : null}
           </div>
+          <div className="text-right"><Link to="/auth" search={{mode:"forgot"}} className="text-sm font-bold text-primary hover:underline">Esqueceu a palavra-passe?</Link></div>
           {serverError ? (
             <div
               role="alert"
