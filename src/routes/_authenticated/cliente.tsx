@@ -6,6 +6,7 @@ import { CalendarDays, CalendarPlus, PawPrint, UserRound } from "lucide-react";
 import { ClientAppointments } from "@/components/client-appointments";
 import { ClientBooking } from "@/components/client-booking";
 import { ClientProfile } from "@/components/client-profile";
+import { ProfessionalRequest } from "@/components/professional-requests";
 import { ClientPets } from "@/components/client-pets";
 import { PortalError } from "@/components/portal-error";
 import { PrivateShell, type PrivateNavItem } from "@/components/private-shell";
@@ -15,6 +16,7 @@ import { readPendingBooking } from "@/lib/pending-booking";
 const clientPortalQuery = queryOptions({
   queryKey: ["client-portal"],
   queryFn: () => getClientPortal(),
+  staleTime: 20_000,
 });
 
 type ClientSection = "pets" | "booking" | "appointments" | "profile";
@@ -61,9 +63,9 @@ function ClientDashboard() {
   return (
     <PrivateShell area="cliente" profileName={data.profile.full_name} items={navItems} activeSection={section} onSectionChange={changeSection}>
       {section === "pets" ? <ClientPets pets={data.pets} records={data.records} /> : null}
-      {section === "booking" ? <ClientBooking pets={data.pets} services={data.services} defaultAddress={data.profile.address} onBooked={() => changeSection("appointments")} /> : null}
+      {section === "booking" ? <ClientBooking pets={data.pets} services={data.services} veterinarians={data.veterinarians} defaultAddress={data.profile.address} onBooked={() => changeSection("appointments")} /> : null}
       {section === "appointments" ? <ClientAppointments appointments={data.appointments} /> : null}
-      {section === "profile" ? <ClientProfile profile={data.profile} /> : null}
+      {section === "profile" ? <><ClientProfile profile={data.profile} /><ProfessionalRequest eligible={!data.pets.length && !data.appointments.length} /></> : null}
     </PrivateShell>
   );
 }

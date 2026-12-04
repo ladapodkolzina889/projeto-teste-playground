@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_notifications: {
+        Row: {
+          appointment_id: string
+          created_at: string
+          id: string
+          message: string
+          read_at: string | null
+          recipient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          created_at?: string
+          id?: string
+          message: string
+          read_at?: string | null
+          recipient_id: string
+        }
+        Update: {
+          appointment_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          read_at?: string | null
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_notifications_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           appointment_date: string
@@ -25,6 +68,8 @@ export type Database = {
           service_id: string
           status: string | null
           symptoms_notes: string | null
+          veterinarian_id: string | null
+          veterinarian_name: string | null
           visit_address: string | null
         }
         ComputedFields: never
@@ -38,6 +83,8 @@ export type Database = {
           service_id: string
           status?: string | null
           symptoms_notes?: string | null
+          veterinarian_id?: string | null
+          veterinarian_name?: string | null
           visit_address?: string | null
         }
         Update: {
@@ -50,6 +97,8 @@ export type Database = {
           service_id?: string
           status?: string | null
           symptoms_notes?: string | null
+          veterinarian_id?: string | null
+          veterinarian_name?: string | null
           visit_address?: string | null
         }
         Relationships: [
@@ -72,6 +121,13 @@ export type Database = {
             columns: ["service_id"]
             isOneToOne: false
             referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_veterinarian_id_fkey"
+            columns: ["veterinarian_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -276,6 +332,58 @@ export type Database = {
           },
         ]
       }
+      professional_access_requests: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          requested_role: Database["public"]["Enums"]["app_role"]
+          reviewed_at: string | null
+          reviewed_by: string | null
+          specialty: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          requested_role: Database["public"]["Enums"]["app_role"]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          specialty?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          requested_role?: Database["public"]["Enums"]["app_role"]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          specialty?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "professional_access_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professional_access_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           address: string | null
@@ -441,6 +549,17 @@ export type Database = {
         }
         Returns: string
       }
+      book_with_veterinarian: {
+        Args: {
+          p_appointment_date: string
+          p_pet_id: string
+          p_service_id: string
+          p_symptoms_notes: string
+          p_veterinarian_id: string
+          p_visit_address: string
+        }
+        Returns: string
+      }
       cancel_appointment: {
         Args: { p_appointment_id: string }
         Returns: undefined
@@ -467,6 +586,14 @@ export type Database = {
           status: string
         }[]
       }
+      list_active_veterinarians: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          id: string
+          specialty: string
+        }[]
+      }
       manage_staff_member: {
         Args: {
           p_active: boolean
@@ -481,6 +608,10 @@ export type Database = {
       }
       reactivate_pet: {
         Args: { p_notes?: string; p_pet_id: string }
+        Returns: undefined
+      }
+      review_professional_request: {
+        Args: { p_actor_id: string; p_approve: boolean; p_request_id: string }
         Returns: undefined
       }
       secretary_agenda: {
@@ -515,6 +646,14 @@ export type Database = {
           p_status: string
         }
         Returns: number
+      }
+      submit_professional_request: {
+        Args: {
+          p_message: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_specialty: string
+        }
+        Returns: string
       }
     }
     Enums: {

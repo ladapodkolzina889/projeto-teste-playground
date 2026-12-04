@@ -83,6 +83,7 @@ function AppointmentGroup({ title, icon: Icon, appointments, empty, onCancel }: 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold text-primary">{appointment.services?.name ?? "Consulta veterinária"}</h3><span className="rounded-full bg-highlight px-2.5 py-1 text-xs font-bold text-primary">{statusLabels[status]}</span></div>
                     <p className="mt-2 text-sm text-muted-foreground">{appointment.pets?.name ?? "Animal"} · {formatAppointmentDate(appointment.appointment_date)}</p>
+                    <p className="mt-2 text-sm font-semibold text-primary">Veterinário: {appointment.veterinarian_name ?? "A definir pela clínica"}</p>
                     {appointment.is_home_visit ? <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-primary"><Home className="mt-0.5 size-4 shrink-0 text-secondary" /> Domicílio: {appointment.visit_address}</p> : null}
                     {appointment.symptoms_notes ? <p className="mt-2 text-xs leading-5 text-muted-foreground">Sintomas: {appointment.symptoms_notes}</p> : null}
                   </div>

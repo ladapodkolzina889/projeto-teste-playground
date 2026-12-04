@@ -38,11 +38,13 @@ class SlotTakenError extends Error {}
 export function ClientBooking({
   pets: allPets,
   services,
+  veterinarians,
   defaultAddress,
   onBooked,
 }: {
   pets: Pet[];
   services: Service[];
+  veterinarians: { id: string; full_name: string; specialty: string | null }[];
   defaultAddress: string | null;
   onBooked: () => void;
 }) {
@@ -54,6 +56,8 @@ export function ClientBooking({
     return pending && services.some((item) => item.id === pending.serviceId) ? pending : null;
   });
   const [step, setStep] = useState(0);
+  const [veterinarianId, setVeterinarianId] = useState(veterinarians.length === 1 ? veterinarians[0]?.id ?? "" : "");
+  const selectedVet = veterinarians.find(v => v.id === veterinarianId);
   const [petId, setPetId] = useState("");
   const [serviceId, setServiceId] = useState(preselected?.serviceId ?? "");
   const [day, setDay] = useState(preselected ? appointmentDateKey(preselected.slot) : "");
@@ -91,7 +95,8 @@ export function ClientBooking({
       // Verifica de novo a vaga imediatamente antes de gravar; a base de dados volta a validar.
       const fresh = await fetchSlots({ data: { serviceId, day } });
       if (!fresh.some((time) => sameInstant(time, slot))) throw new SlotTakenError();
-      return book({ data: { petId, serviceId, appointmentDate: slot, visitAddress, symptomsNotes: symptoms } });
+      if (!selectedVet) throw new Error("Escolha um médico veterinário.");
+      return book({ data: { petId, serviceId, veterinarianId, appointmentDate: slot, visitAddress, symptomsNotes: symptoms } });
     },
     onSuccess: async () => {
       toast.success("Consulta marcada. Pode acompanhá-la nas suas marcações.");
@@ -137,8 +142,8 @@ export function ClientBooking({
     if (step === 0) return Boolean(petId);
     if (step === 1) return Boolean(serviceId);
     if (step === 2) return Boolean(day && slot);
-    return !homeVisit || Boolean(visitAddress.trim());
-  }, [day, homeVisit, petId, serviceId, slot, step, visitAddress]);
+    return Boolean(selectedVet) && (!homeVisit || Boolean(visitAddress.trim()));
+  }, [day, homeVisit, petId, serviceId, slot, step, visitAddress, selectedVet]);
 
   if (!pets.length) {
     return (
@@ -248,6 +253,7 @@ export function ClientBooking({
               <div className="flex items-start gap-3"><CalendarCheck className="mt-0.5 size-5 text-secondary" /><div><p className="font-extrabold text-primary">{service.name} · {pet.name}</p><p className="mt-1 text-sm text-muted-foreground">{day.split("-").reverse().join("/")} às {formatAppointmentTime(slot)} · {service.duration_minutes ?? 30} min</p></div></div>
               {homeVisit ? <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-highlight px-3 py-1.5 text-xs font-bold text-primary"><Home className="size-4" /> Consulta ao domicílio</span> : null}
             </div>
+            <div className="mt-5 grid gap-2"><Label htmlFor="booking-vet">Médico veterinário <span className="text-destructive">*</span></Label><select id="booking-vet" value={veterinarianId} onChange={event=>setVeterinarianId(event.target.value)} className="h-11 w-full rounded-xl border bg-background px-3 text-sm" required><option value="">Escolher veterinário</option>{veterinarians.map(v=><option key={v.id} value={v.id}>{v.full_name}{v.specialty ? ` · ${v.specialty}` : ""}</option>)}</select>{!veterinarians.length?<p role="status" className="text-sm text-muted-foreground">De momento não existem veterinários disponíveis. Contacte a clínica.</p>:null}</div>
             {homeVisit ? (
               <div className="mt-5 grid gap-2"><Label htmlFor="visit-address">Morada da visita <span className="text-destructive">*</span></Label><Textarea id="visit-address" required maxLength={500} placeholder="Rua, número, código postal e localidade" value={visitAddress} onChange={(event) => setVisitAddress(event.target.value)} /></div>
             ) : null}

@@ -12,6 +12,7 @@ import { todayDateKey } from "@/lib/format";
 const vetPortalQuery = queryOptions({
   queryKey: ["vet-portal"],
   queryFn: () => getVetPortal(),
+  staleTime: 20_000,
 });
 
 type VetSection = "agenda" | "patients";
