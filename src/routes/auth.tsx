@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { AuthLayout } from "@/components/auth-layout";
+import { DemoAccounts } from "@/components/demo-accounts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,7 @@ function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -149,6 +151,11 @@ function LoginPage() {
           >
             {isSubmitting ? "A entrar…" : "Entrar"} <LogIn />
           </Button>
+          <DemoAccounts onChoose={account => {
+            setServerError("");
+            setValue("email", account.email, { shouldValidate: true, shouldDirty: true });
+            setValue("password", account.password, { shouldValidate: true, shouldDirty: true });
+          }} />
         </form>
       )}
       <p className="mt-7 text-center text-sm text-muted-foreground">
