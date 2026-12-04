@@ -13,7 +13,7 @@ import type {
   ClinicClosure,
   VetPet,
 } from "@/lib/clinic";
-import { todayDateKey } from "@/lib/format";
+import { todayDateKey, parsePtDate, formatDate } from "@/lib/format";
 
 async function isVet(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase
@@ -191,6 +191,33 @@ export const savePet = createServerFn({ method: "POST" })
 
     if (result.error) throw databaseMessage(result.error, "Não foi possível guardar o animal.");
     return result.data;
+  });
+
+// O veterinário pode corrigir os dados identificativos do paciente, mas não
+// transferir a titularidade, eliminar o historial ou alterar o estado de vida.
+export const updateVetPet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(petInput.omit({ photoUrl: true }).extend({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireVet(supabase, userId);
+    if (data.birthDate && (parsePtDate(formatDate(data.birthDate)) !== data.birthDate || data.birthDate > todayDateKey())) {
+      throw new Error("Indique uma data de nascimento válida.");
+    }
+    const { data: updated, error } = await supabase.from("pets")
+      .update({
+        name: data.name,
+        species: data.species,
+        breed: data.breed || null,
+        birth_date: data.birthDate || null,
+        weight: data.weight,
+        microchip: data.microchip || null,
+      })
+      .eq("id", data.id)
+      .select("id")
+      .single();
+    if (error) throw databaseMessage(error, "Não foi possível atualizar o paciente.");
+    return updated;
   });
 
 export const getAvailableSlots = createServerFn({ method: "POST" })
