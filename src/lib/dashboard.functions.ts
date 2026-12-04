@@ -148,6 +148,26 @@ export const getClientPortal = createServerFn({ method: "GET" })
     };
   });
 
+// O utilizador só pode alterar os seus próprios contactos, nunca a função ou o email de autenticação.
+export const saveClientProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    fullName: z.string().trim().min(2, "Indique o nome completo.").max(100),
+    phone: z.string().trim().max(40).refine(value => !value || /^[+0-9 ()-]+$/.test(value), "Indique um telefone válido."),
+    address: z.string().trim().max(500),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    if (await isVet(supabase, userId)) throw new Error("Acesso reservado à área de cliente.");
+    const { data: updated, error } = await supabase.from("profiles")
+      .update({ full_name: data.fullName, phone: data.phone || null, address: data.address || null })
+      .eq("id", userId)
+      .select("full_name, email, phone, address")
+      .single();
+    if (error) throw databaseMessage(error, "Não foi possível guardar os dados pessoais.");
+    return updated;
+  });
+
 export const savePet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(petInput)
