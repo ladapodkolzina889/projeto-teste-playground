@@ -30,8 +30,8 @@ export function VetPatients({ pets, records }: { pets: VetPet[]; records: Medica
 
   return (
     <section>
-      <SectionHeading eyebrow="Pacientes" title="Pacientes e Fichas Clínicas" description="Pesquise por animal ou tutor e mantenha o historial clínico completo." />
-      <div className="relative mt-8 max-w-xl"><Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Pesquisar pacientes" className="h-12 bg-card pl-10" placeholder="Nome, espécie, microchip ou tutor…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+      <SectionHeading eyebrow="Pacientes" title="Pacientes e Fichas Clínicas" description="Pesquise por animal ou dono/dona e mantenha o historial clínico completo." />
+      <div className="relative mt-8 max-w-xl"><Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Pesquisar pacientes" className="h-12 bg-card pl-10" placeholder="Nome, espécie, microchip ou dono/dona…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
       <p className="mt-3 text-xs font-semibold text-muted-foreground">{filtered.length} de {pets.length} animais</p>
 
       {filtered.length ? (
@@ -39,7 +39,7 @@ export function VetPatients({ pets, records }: { pets: VetPet[]; records: Medica
           {filtered.map((pet) => (
             <button key={pet.id} type="button" onClick={() => setSelectedPetId(pet.id)} className="rounded-2xl border bg-card p-5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-secondary/60 hover:shadow-lg">
               <div className="flex items-center gap-4"><PetAvatar pet={pet} /><div className="min-w-0"><h2 className="truncate text-lg font-extrabold text-primary">{pet.name}</h2><p className="mt-1 truncate text-sm text-muted-foreground">{pet.species}{pet.breed ? ` · ${pet.breed}` : ""}</p></div></div>
-              <div className="mt-5 border-t pt-4"><p className="text-xs text-muted-foreground">Tutor</p><p className="mt-1 truncate text-sm font-bold text-primary">{pet.profiles?.full_name ?? "Não indicado"}</p></div>
+              <div className="mt-5 border-t pt-4"><p className="text-xs text-muted-foreground">Dono / Dona</p><p className="mt-1 truncate text-sm font-bold text-primary">{pet.profiles?.full_name ?? "Não indicado"}</p></div>
               <span className="mt-4 inline-flex rounded-full bg-highlight px-2.5 py-1 text-xs font-bold text-primary">{records.filter((record) => record.pet_id === pet.id).length} registos</span>
             </button>
           ))}
@@ -48,10 +48,10 @@ export function VetPatients({ pets, records }: { pets: VetPet[]; records: Medica
 
       <Dialog open={selectedPet !== null && recordPet === null && editingPet === null} onOpenChange={(open) => { if (!open && !recordPet && !editingPet) setSelectedPetId(null); }}>
         <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto p-5 sm:p-7">
-          <DialogHeader><DialogTitle>Ficha clínica do paciente</DialogTitle><DialogDescription>Perfil completo, contactos do tutor e historial.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Ficha clínica do paciente</DialogTitle><DialogDescription>Perfil completo, contactos do dono ou da dona e historial.</DialogDescription></DialogHeader>
           {selectedPet ? <>
             <div className="mb-5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-xs text-muted-foreground">Tutor</p><p className="mt-1 font-extrabold text-primary">{selectedPet.profiles?.full_name ?? "Não indicado"}</p><div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Mail className="size-3.5" />{selectedPet.profiles?.email}</span><span className="flex items-center gap-1"><Phone className="size-3.5" />{selectedPet.profiles?.phone || "Sem telefone"}</span></div></div>
+              <div><p className="text-xs text-muted-foreground">Dono / Dona</p><p className="mt-1 font-extrabold text-primary">{selectedPet.profiles?.full_name ?? "Não indicado"}</p><div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Mail className="size-3.5" />{selectedPet.profiles?.email}</span><span className="flex items-center gap-1"><Phone className="size-3.5" />{selectedPet.profiles?.phone || "Sem telefone"}</span></div></div>
               <div className="flex flex-wrap gap-2"><Button variant="outline" className="text-primary" onClick={() => setEditingPet(selectedPet)}><Pencil /> Editar paciente</Button><Button variant="secondary" onClick={() => setRecordPet(selectedPet)}><FilePlus2 /> Novo registo clínico</Button></div>
             </div>
             <PetFile pet={selectedPet} records={records.filter((record) => record.pet_id === selectedPet.id)} />
