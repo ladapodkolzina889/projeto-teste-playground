@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, CalendarPlus, PawPrint } from "lucide-react";
+import { CalendarDays, CalendarPlus, PawPrint, UserRound } from "lucide-react";
 
 import { ClientAppointments } from "@/components/client-appointments";
 import { ClientBooking } from "@/components/client-booking";
+import { ClientProfile } from "@/components/client-profile";
 import { ClientPets } from "@/components/client-pets";
 import { PortalError } from "@/components/portal-error";
 import { PrivateShell, type PrivateNavItem } from "@/components/private-shell";
@@ -16,12 +17,12 @@ const clientPortalQuery = queryOptions({
   queryFn: () => getClientPortal(),
 });
 
-type ClientSection = "pets" | "booking" | "appointments";
+type ClientSection = "pets" | "booking" | "appointments" | "profile";
 type ClientSearch = { section?: ClientSection | undefined };
 
 export const Route = createFileRoute("/_authenticated/cliente")({
   validateSearch: (search: Record<string, unknown>): ClientSearch => ({
-    section: search["section"] === "booking" || search["section"] === "appointments" ? search["section"] : search["section"] === "pets" ? "pets" : undefined,
+    section: search["section"] === "booking" || search["section"] === "appointments" || search["section"] === "profile" ? search["section"] : search["section"] === "pets" ? "pets" : undefined,
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(clientPortalQuery),
   head: () => ({
@@ -43,6 +44,7 @@ const navItems: PrivateNavItem[] = [
   { id: "pets", label: "Os Meus Pets", icon: PawPrint },
   { id: "booking", label: "Marcar Consulta", icon: CalendarPlus },
   { id: "appointments", label: "As Minhas Marcações", icon: CalendarDays },
+  { id: "profile", label: "O Meu Perfil", icon: UserRound },
 ];
 
 function ClientDashboard() {
@@ -61,6 +63,7 @@ function ClientDashboard() {
       {section === "pets" ? <ClientPets pets={data.pets} records={data.records} /> : null}
       {section === "booking" ? <ClientBooking pets={data.pets} services={data.services} defaultAddress={data.profile.address} onBooked={() => changeSection("appointments")} /> : null}
       {section === "appointments" ? <ClientAppointments appointments={data.appointments} /> : null}
+      {section === "profile" ? <ClientProfile profile={data.profile} /> : null}
     </PrivateShell>
   );
 }
