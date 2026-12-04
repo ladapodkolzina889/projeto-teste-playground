@@ -371,6 +371,39 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_members: {
+        Row: {
+          active: boolean
+          created_at: string
+          specialty: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          specialty?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          specialty?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -412,6 +445,7 @@ export type Database = {
         Args: { p_appointment_id: string }
         Returns: undefined
       }
+      current_app_role: { Args: Record<PropertyKey, never>; Returns: string }
       get_available_slots: {
         Args: { p_day: string; p_service_id: string }
         Returns: {
@@ -433,8 +467,40 @@ export type Database = {
           status: string
         }[]
       }
+      manage_staff_member: {
+        Args: {
+          p_active: boolean
+          p_actor_id: string
+          p_full_name: string
+          p_phone: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_specialty: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       reactivate_pet: {
         Args: { p_notes?: string; p_pet_id: string }
+        Returns: undefined
+      }
+      secretary_agenda: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          appointment_date: string
+          client_email: string
+          client_name: string
+          client_phone: string
+          duration_minutes: number
+          id: string
+          is_home_visit: boolean
+          pet_name: string
+          service_name: string
+          status: string
+          visit_address: string
+        }[]
+      }
+      secretary_update_appointment: {
+        Args: { p_id: string; p_status: string }
         Returns: undefined
       }
       set_pet_clinical_status: {
@@ -452,7 +518,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "client" | "vet"
+      app_role: "client" | "vet" | "admin" | "secretary"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -580,7 +646,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["client", "vet"],
+      app_role: ["client", "vet", "admin", "secretary"],
     },
   },
 } as const
