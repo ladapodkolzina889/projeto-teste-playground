@@ -20,6 +20,7 @@ import { SectionHeading } from "@/components/client-pets";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PtDateInput } from "@/components/ui/pt-date-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,7 +66,7 @@ export function VetAgenda({
       <div className="mt-8 flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" aria-label={view === "day" ? "Dia anterior" : "Semana anterior"} onClick={() => onDateChange(shiftDateKey(date, view === "day" ? -1 : -7))}><ChevronLeft /></Button>
-          <Input aria-label="Data da agenda" type="date" value={date} onChange={(event) => event.target.value && onDateChange(event.target.value)} className="w-40" />
+          <PtDateInput aria-label="Data da agenda" value={date} onValueChange={(value) => { if (value) onDateChange(value); }} className="w-40" />
           <Button variant="outline" size="icon" aria-label={view === "day" ? "Dia seguinte" : "Semana seguinte"} onClick={() => onDateChange(shiftDateKey(date, view === "day" ? 1 : 7))}><ChevronRight /></Button>
           <Button variant="ghost" size="sm" onClick={() => onDateChange(todayDateKey())}>Hoje</Button>
         </div>
@@ -169,6 +170,8 @@ function BlockCard({ block }: { block: ScheduleBlock }) {
   );
 }
 
+const halfHours = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i/2)).padStart(2,"0")}:${i % 2 ? "30" : "00"}`);
+
 function BlockDialog({ defaultDate, onClose }: { defaultDate: string; onClose: () => void }) {
   const [date, setDate] = useState(defaultDate >= todayDateKey() ? defaultDate : todayDateKey());
   const [start, setStart] = useState("09:00");
@@ -190,8 +193,8 @@ function BlockDialog({ defaultDate, onClose }: { defaultDate: string; onClose: (
       <DialogContent>
         <DialogHeader><DialogTitle>Bloquear horário</DialogTitle><DialogDescription>O período deixa de aparecer como vaga. Não pode sobrepor consultas ativas.</DialogDescription></DialogHeader>
         <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}>
-          <div className="grid gap-2"><Label htmlFor="block-date">Data</Label><Input id="block-date" type="date" min={todayDateKey()} required value={date} onChange={(event) => setDate(event.target.value)} /></div>
-          <div className="grid grid-cols-2 gap-3"><div className="grid gap-2"><Label htmlFor="block-start">Início</Label><Input id="block-start" type="time" step="1800" required value={start} onChange={(event) => setStart(event.target.value)} /></div><div className="grid gap-2"><Label htmlFor="block-end">Fim</Label><Input id="block-end" type="time" step="1800" required value={end} onChange={(event) => setEnd(event.target.value)} /></div></div>
+          <div className="grid gap-2"><Label htmlFor="block-date">Data</Label><PtDateInput id="block-date" min={todayDateKey()} required value={date} onValueChange={setDate} /></div>
+          <div className="grid grid-cols-2 gap-3"><div className="grid gap-2"><Label htmlFor="block-start">Início</Label><select id="block-start" className="h-10 w-full rounded-md border bg-background px-2 text-sm" required value={start} onChange={(event) => setStart(event.target.value)}>{halfHours.map(time => <option key={time} value={time}>{time}</option>)}</select></div><div className="grid gap-2"><Label htmlFor="block-end">Fim</Label><select id="block-end" className="h-10 w-full rounded-md border bg-background px-2 text-sm" required value={end} onChange={(event) => setEnd(event.target.value)}>{halfHours.map(time => <option key={time} value={time}>{time}</option>)}</select></div></div>
           <div className="grid gap-2"><Label htmlFor="block-reason">Motivo (opcional)</Label><Textarea id="block-reason" maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} /></div>
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancelar</Button><Button type="submit" variant="secondary" disabled={mutation.isPending}>{mutation.isPending ? "A bloquear…" : <><Plus /> Confirmar bloqueio</>}</Button></div>
         </form>
@@ -210,7 +213,7 @@ function HolidaysDialog({ closures, onClose }: { closures: ClinicClosure[]; onCl
   const remove = useServerFn(deleteDayException);
   const refresh = () =>
     Promise.all(
-      ["vet-portal", "available-slots", "day-closure", "public-availability"].map((key) =>
+      ["vet-portal", "available-slots", "day-closure", "public-availability", "public-closures"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key] }),
       ),
     );
@@ -270,7 +273,7 @@ function HolidaysDialog({ closures, onClose }: { closures: ClinicClosure[]; onCl
         <form className="grid gap-4 border-t pt-5" onSubmit={(event) => { event.preventDefault(); mutation.mutate({ day, action: "closed", name }); }}>
           <h3 className="text-sm font-extrabold text-primary">Acrescentar dia de encerramento</h3>
           <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-            <div className="grid gap-2"><Label htmlFor="closure-day">Data</Label><Input id="closure-day" type="date" min={today} required value={day} onChange={(event) => setDay(event.target.value)} /></div>
+            <div className="grid gap-2"><Label htmlFor="closure-day">Data</Label><PtDateInput id="closure-day" min={today} required value={day} onValueChange={setDay} /></div>
             <div className="grid gap-2"><Label htmlFor="closure-name">Nome</Label><Input id="closure-name" required maxLength={120} placeholder="Ex.: Feriado municipal" value={name} onChange={(event) => setName(event.target.value)} /></div>
           </div>
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Fechar</Button><Button type="submit" variant="secondary" disabled={mutation.isPending}><Plus /> Acrescentar</Button></div>

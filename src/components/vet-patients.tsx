@@ -9,6 +9,8 @@ import { PetAvatar, PetFile } from "@/components/pet-file";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PtDateInput } from "@/components/ui/pt-date-input";
+import { todayDateKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,7 +69,7 @@ function MedicalRecordDialog({ pet, onClose }: { pet: VetPet; onClose: () => voi
   const [recordType, setRecordType] = useState<RecordType>("exam");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [dateAdministered, setDateAdministered] = useState(new Date().toISOString().slice(0, 10));
+  const [dateAdministered, setDateAdministered] = useState(todayDateKey());
   const [nextDueDate, setNextDueDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
@@ -92,11 +94,11 @@ function MedicalRecordDialog({ pet, onClose }: { pet: VetPet; onClose: () => voi
         <form className="grid gap-5" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2"><Label htmlFor="record-type">Tipo</Label><Select value={recordType} onValueChange={(value) => setRecordType(value as RecordType)}><SelectTrigger id="record-type" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(recordTypeLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
-            <div className="grid gap-2"><Label htmlFor="record-date">Data</Label><Input id="record-date" type="date" required max={new Date().toISOString().slice(0, 10)} value={dateAdministered} onChange={(event) => setDateAdministered(event.target.value)} /></div>
+            <div className="grid gap-2"><Label htmlFor="record-date">Data</Label><PtDateInput id="record-date" required max={todayDateKey()} value={dateAdministered} onValueChange={setDateAdministered} /></div>
           </div>
           <div className="grid gap-2"><Label htmlFor="record-title">Título</Label><Input id="record-title" required maxLength={160} placeholder="Ex.: Vacina antirrábica, Hemograma…" value={title} onChange={(event) => setTitle(event.target.value)} /></div>
           <div className="grid gap-2"><Label htmlFor="record-description">Descrição</Label><Textarea id="record-description" rows={4} maxLength={4000} value={description} onChange={(event) => setDescription(event.target.value)} /></div>
-          <div className="grid gap-2"><Label htmlFor="record-next">Data do próximo reforço <span className="font-normal text-muted-foreground">(opcional)</span></Label><Input id="record-next" type="date" value={nextDueDate} onChange={(event) => setNextDueDate(event.target.value)} /></div>
+          <div className="grid gap-2"><Label htmlFor="record-next">Data do próximo reforço <span className="font-normal text-muted-foreground">(opcional)</span></Label><PtDateInput id="record-next" value={nextDueDate} onValueChange={setNextDueDate} /></div>
           <div className="rounded-xl border bg-muted p-4"><Label htmlFor="record-file" className="flex items-center gap-2"><Upload className="size-4 text-secondary" /> PDF ou imagem do exame</Label><Input id="record-file" className="mt-2 bg-background" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><p className="mt-2 text-xs text-muted-foreground">PDF, JPG, PNG ou WebP, até 10 MB.</p></div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={onClose}>Cancelar</Button><Button type="submit" variant="secondary" disabled={mutation.isPending}>{mutation.isPending ? "A guardar…" : <><Plus /> Adicionar registo</>}</Button></div>
         </form>
