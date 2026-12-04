@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { authErrorMessage, destinationForRole } from "@/lib/auth";
+import { authErrorMessage, destinationForRole, parseAuthRole } from "@/lib/auth";
 import { readPendingBooking } from "@/lib/pending-booking";
 
 const loginSchema = z.object({
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/auth")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, signOut } = useAuth();
   const [serverError, setServerError] = useState("");
   const {
     register,
@@ -56,32 +56,24 @@ function LoginPage() {
 
   const onSubmit = async (values: LoginValues) => {
     setServerError("");
-    const { data, error } = await supabase.auth.signInWithPassword(values);
+    const { error } = await supabase.auth.signInWithPassword(values);
     if (error) {
       setServerError(authErrorMessage(error.message));
       return;
     }
 
-    const { data: vetRole, error: roleError } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.user.id)
-      .eq("role", "vet")
-      .maybeSingle();
-
-    if (roleError) {
-      setServerError(
-        "A sessão foi iniciada, mas não foi possível validar o seu acesso. Atualize a página.",
-      );
+    const { data: rawRole, error: roleError } = await supabase.rpc("current_app_role");
+    const accountRole = parseAuthRole(rawRole);
+    if (roleError || !accountRole) {
+      await supabase.auth.signOut();
+      setServerError("Conta inativa ou acesso não validado. Contacte a administração.");
       return;
     }
-
-    const isVet = vetRole?.role === "vet";
-    if (!isVet && readPendingBooking()) {
+    if (accountRole === "client" && readPendingBooking()) {
       await navigate({ to: "/cliente", search: { section: "booking" } });
       return;
     }
-    await navigate({ to: destinationForRole(isVet ? "vet" : "client") });
+    await navigate({ to: destinationForRole(accountRole) });
   };
 
   return (
@@ -90,7 +82,9 @@ function LoginPage() {
       title="Entre na sua conta."
       description="Aceda aos dados dos seus animais, consultas e cuidados num só lugar."
     >
-      {!loading && user ? (
+      {!loading && user && !role ? (
+        <div className="rounded-2xl border bg-muted p-6"><p role="alert">Conta inativa ou acesso não validado.</p><Button className="mt-4" onClick={() => void signOut()}>Terminar sessão</Button></div>
+      ) : !loading && user ? (
         <div className="rounded-2xl border bg-muted p-6">
           <p className="font-bold text-primary">A sua sessão já está iniciada.</p>
           <p className="mt-2 text-sm text-muted-foreground">

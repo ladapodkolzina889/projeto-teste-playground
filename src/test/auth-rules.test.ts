@@ -11,8 +11,13 @@ describe("Redirecionamento após autenticação", () => {
     expect(destinationForRole("vet")).toBe("/veterinario");
   });
 
+  it("envia a administração e o secretariado para as áreas corretas", () => {
+    expect(destinationForRole("admin")).toBe("/administrador");
+    expect(destinationForRole("secretary")).toBe("/secretariado");
+  });
+
   it("nunca atribui acesso clínico quando o papel é desconhecido", () => {
-    expect(destinationForRole(null)).toBe("/cliente");
-    expect(destinationForRole(undefined)).toBe("/cliente");
+    expect(destinationForRole(null)).toBe("/auth");
+    expect(destinationForRole(undefined)).toBe("/auth");
   });
 });

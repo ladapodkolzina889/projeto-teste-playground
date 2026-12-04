@@ -1,4 +1,5 @@
 import { redirect } from "@tanstack/react-router";
+import { destinationForRole, parseAuthRole } from "@/lib/auth";
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -16,19 +17,18 @@ import type {
 } from "@/lib/clinic";
 import { todayDateKey, parsePtDate, formatDate } from "@/lib/format";
 
-async function isVet(supabase: SupabaseClient<Database>, userId: string) {
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "vet")
-    .maybeSingle();
+async function getRole(supabase: SupabaseClient<Database>) {
+  const { data, error } = await supabase.rpc("current_app_role");
   if (error) throw new Error("Não foi possível validar as permissões.");
-  return data?.role === "vet";
+  return parseAuthRole(data);
 }
 
-async function requireVet(supabase: SupabaseClient<Database>, userId: string) {
-  if (!(await isVet(supabase, userId))) throw new Error("Acesso reservado a veterinários.");
+async function requireVet(supabase: SupabaseClient<Database>, _userId: string) {
+  if (await getRole(supabase) !== "vet") throw new Error("Acesso reservado a veterinários.");
+}
+
+async function requireClient(supabase: SupabaseClient<Database>) {
+  if (await getRole(supabase) !== "client") throw new Error("Acesso reservado à área de cliente.");
 }
 
 function databaseMessage(error: { message: string; code?: string }, fallback: string) {
@@ -136,7 +136,8 @@ export const getClientPortal = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    if (await isVet(supabase, userId)) throw redirect({ to: "/veterinario" });
+    const role = await getRole(supabase);
+    if (role !== "client") throw redirect({ to: destinationForRole(role) });
 
     const [profile, pets, records, appointments, services] = await Promise.all([
       supabase.from("profiles").select("full_name, email, phone, address").eq("id", userId).single(),
@@ -172,7 +173,7 @@ export const saveClientProfile = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    if (await isVet(supabase, userId)) throw new Error("Acesso reservado à área de cliente.");
+    await requireClient(supabase);
     const { data: updated, error } = await supabase.from("profiles")
       .update({ full_name: data.fullName, phone: data.phone || null, address: data.address || null })
       .eq("id", userId)
@@ -187,7 +188,7 @@ export const savePet = createServerFn({ method: "POST" })
   .inputValidator(petInput)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    if (await isVet(supabase, userId)) throw new Error("Use a ficha clínica para gerir pacientes.");
+    await requireClient(supabase);
 
     const values = {
       name: data.name,
@@ -264,6 +265,7 @@ export const bookAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(bookingInput)
   .handler(async ({ data, context }) => {
+    await requireClient(context.supabase);
     const { data: id, error } = await context.supabase.rpc("book_appointment", {
       p_pet_id: data.petId,
       p_service_id: data.serviceId,
@@ -279,6 +281,7 @@ export const cancelAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
+    await requireClient(context.supabase);
     const { error } = await context.supabase.rpc("cancel_appointment", { p_appointment_id: data.id });
     if (error) throw databaseMessage(error, "Não foi possível cancelar a marcação.");
     return { ok: true };
@@ -288,7 +291,8 @@ export const getVetPortal = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    if (!(await isVet(supabase, userId))) throw redirect({ to: "/cliente" });
+    const role = await getRole(supabase);
+    if (role !== "vet") throw redirect({ to: destinationForRole(role) });
 
     const year = Number(todayDateKey().slice(0, 4));
     const [profile, pets, records, appointments, blocks, closures, history] = await Promise.all([
