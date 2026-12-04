@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, LogOut, Menu, type LucideIcon } from "lucide-react";
 
 import { Logo } from "@/components/logo";
+import { AppointmentNotifications } from "@/components/appointment-notifications";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -125,7 +126,7 @@ export function PrivateShell({
       </Sheet>
 
       <main className="min-w-0 lg:pl-72">
-        <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10 xl:px-12">{children}</div>
+        <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10 xl:px-12">{area==="cliente"||area==="veterinario"?<AppointmentNotifications/>:null}{children}</div>
       </main>
     </div>
   );

@@ -134,6 +134,7 @@ function AgendaAppointment({ appointment }: { appointment: VetAppointment }) {
             {appointment.is_home_visit ? <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-extrabold text-secondary-foreground"><Home className="size-3.5" /> Domicílio</span> : null}
           </div>
           <p className="mt-2 text-sm font-semibold text-primary">{appointment.profiles?.full_name ?? "Cliente"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Veterinário: {appointment.veterinarian_name ?? "A definir pela clínica"}</p>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <a className="flex items-center gap-1.5 hover:text-primary" href={`mailto:${appointment.profiles?.email ?? ""}`}><Mail className="size-3.5" />{appointment.profiles?.email ?? "Email indisponível"}</a>
             <span className="flex items-center gap-1.5"><Phone className="size-3.5" />{appointment.profiles?.phone || "Telefone não indicado"}</span>

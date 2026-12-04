@@ -61,7 +61,7 @@ function renderBooking(pets: Pet[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ClientBooking pets={pets} services={[service]} defaultAddress={null} onBooked={onBooked} />
+      <ClientBooking pets={pets} services={[service]} veterinarians={[{id:"00000000-0000-4000-8000-000000000001",full_name:"Dr. Teste",specialty:null}]} defaultAddress={null} onBooked={onBooked} />
     </QueryClientProvider>,
   );
   return { onBooked };
@@ -96,7 +96,7 @@ describe("Marcação com vaga escolhida no calendário público", () => {
     await waitFor(() => expect(onBooked).toHaveBeenCalled());
     expect(getAvailableSlots.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(bookAppointment).toHaveBeenCalledWith({
-      data: expect.objectContaining({ petId: pet.id, serviceId, appointmentDate: chosen }),
+      data: expect.objectContaining({ petId: pet.id, serviceId, veterinarianId:"00000000-0000-4000-8000-000000000001", appointmentDate: chosen }),
     });
     expect(window.localStorage.getItem("clinic:pending-booking")).toBeNull();
   });

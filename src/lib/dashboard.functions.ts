@@ -89,6 +89,7 @@ const petInput = z.object({
 });
 
 const bookingInput = z.object({
+  veterinarianId: z.string().uuid(),
   petId: z.string().uuid(),
   serviceId: z.string().uuid(),
   appointmentDate: z.string().datetime({ offset: true }),
@@ -143,7 +144,7 @@ export const getClientPortal = createServerFn({ method: "GET" })
     const role = await getRole(supabase);
     if (role !== "client") throw redirect({ to: destinationForRole(role) });
 
-    const [profile, pets, records, appointments, services] = await Promise.all([
+    const [profile, pets, records, appointments, services, veterinarians] = await Promise.all([
       supabase.from("profiles").select("full_name, email, phone, address").eq("id", userId).single(),
       supabase.from("pets").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("medical_records").select("*").order("date_administered", { ascending: false }).limit(500),
@@ -153,9 +154,10 @@ export const getClientPortal = createServerFn({ method: "GET" })
         .order("appointment_date", { ascending: false })
         .limit(300),
       supabase.from("services").select("*").order("name", { ascending: true }).limit(100),
+      supabase.rpc("list_active_veterinarians"),
     ]);
 
-    const error = profile.error ?? pets.error ?? records.error ?? appointments.error ?? services.error;
+    const error = profile.error ?? pets.error ?? records.error ?? appointments.error ?? services.error ?? veterinarians.error;
     if (error) throw databaseMessage(error, "Não foi possível carregar a área de cliente.");
 
     return {
@@ -164,6 +166,7 @@ export const getClientPortal = createServerFn({ method: "GET" })
       records: records.data ?? [],
       appointments: (appointments.data ?? []) as ClientAppointment[],
       services: services.data ?? [],
+      veterinarians: veterinarians.data ?? [],
     };
   });
 
@@ -270,7 +273,8 @@ export const bookAppointment = createServerFn({ method: "POST" })
   .inputValidator(bookingInput)
   .handler(async ({ data, context }) => {
     await requireClient(context.supabase);
-    const { data: id, error } = await context.supabase.rpc("book_appointment", {
+    const { data: id, error } = await context.supabase.rpc("book_with_veterinarian", {
+      p_veterinarian_id: data.veterinarianId,
       p_pet_id: data.petId,
       p_service_id: data.serviceId,
       p_appointment_date: data.appointmentDate,

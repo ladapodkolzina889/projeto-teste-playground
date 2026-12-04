@@ -2,10 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Users, LayoutDashboard, UserRound, Plus, Pencil } from "lucide-react";
+import { Users, LayoutDashboard, UserRound, Plus, Pencil, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import { PrivateShell } from "@/components/private-shell";
 import { SectionHeading } from "@/components/client-pets";
+import { AdminProfessionalRequests } from "@/components/professional-requests";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +19,7 @@ export const Route=createFileRoute("/_authenticated/administrador")({
   component:AdminDashboard,
 });
 type Staff={id:string;fullName:string;email:string;phone:string;specialty:string;role:"vet"|"secretary";active:boolean};
-const items=[{id:"overview",label:"Visão geral",icon:LayoutDashboard},{id:"staff",label:"Equipa clínica",icon:Users},{id:"profile",label:"O Meu Perfil",icon:UserRound}];
+const items=[{id:"overview",label:"Visão geral",icon:LayoutDashboard},{id:"staff",label:"Equipa clínica",icon:Users},{id:"requests",label:"Pedidos de acesso",icon:ClipboardList},{id:"profile",label:"O Meu Perfil",icon:UserRound}];
 function AdminDashboard(){
   const load=useServerFn(getAdminPortal);
   const query=useQuery({queryKey:["admin-portal"],queryFn:()=>load()});
@@ -31,6 +32,7 @@ function AdminDashboard(){
     {query.isPending?<p>A carregar…</p>:query.isError?<div role="alert"><p>Não foi possível carregar a administração.</p><Button onClick={()=>void query.refetch()}>Tentar novamente</Button></div>:<>
       {section==="overview"?<><SectionHeading eyebrow="Administração" title="Visão geral" description="Acompanhe a equipa clínica."/><div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Veterinários",staff.filter(s=>s.role==="vet").length],["Secretariado",staff.filter(s=>s.role==="secretary").length],["Ativos",staff.filter(s=>s.active).length],["Inativos",staff.filter(s=>!s.active).length]].map(([label,count])=><div key={label} className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-extrabold text-primary">{count}</p></div>)}</div></>:null}
       {section==="staff"?<><SectionHeading eyebrow="Administração" title="Equipa clínica" description="Gerir profissionais e permissões de acesso." action={<Button variant="secondary" onClick={()=>setDialog("new")}><Plus/> Adicionar profissional</Button>}/><Input aria-label="Pesquisar profissionais" className="mt-8 max-w-xl bg-card" placeholder="Pesquisar nome, email ou especialidade…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filtered.map(s=><article key={s.id} className="rounded-2xl border bg-card p-5"><h2 className="text-lg font-extrabold text-primary">{s.fullName}</h2><p className="text-sm text-muted-foreground break-all">{s.email}</p><p className="mt-3 text-sm">{s.role==="vet"?"Veterinário":"Secretariado"}{s.specialty?" · "+s.specialty:""}</p><p className="text-sm">{s.phone || "Sem telefone"}</p><p className="mt-2 text-sm font-bold">{s.active?"Ativo":"Inativo"}</p><Button variant="outline" className="mt-4 w-full" onClick={()=>setDialog(s)}><Pencil/> Editar profissional</Button></article>)}</div>{!filtered.length?<p className="mt-5 text-muted-foreground">Nenhum profissional encontrado.</p>:null}</>:null}
+      {section==="requests"?<AdminProfessionalRequests/>:null}
       {section==="profile"?<><SectionHeading eyebrow="Administração" title="O Meu Perfil" description="Conta de administração protegida."/><div className="mt-8 rounded-2xl border bg-card p-5"><p className="font-bold">{query.data?.profile.full_name}</p><p>{query.data?.profile.email}</p></div></>:null}
     </>}
     {dialog?<StaffDialog key={dialog==="new"?"new":dialog.id} staff={dialog==="new"?null:dialog} onClose={()=>setDialog(null)}/>:null}
