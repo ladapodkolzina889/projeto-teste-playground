@@ -6,11 +6,7 @@ const lisbonFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 export function formatAppointmentDate(value: string) {
-  return new Intl.DateTimeFormat("pt-PT", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Europe/Lisbon",
-  }).format(new Date(value));
+  return `${formatDate(value)} às ${formatAppointmentTime(value)}`;
 }
 
 export function formatAppointmentTime(value: string) {
@@ -22,13 +18,8 @@ export function formatAppointmentTime(value: string) {
 }
 
 export function formatDate(value: string) {
-  const date = value.length === 10 ? new Date(`${value}T12:00:00Z`) : new Date(value);
-  return new Intl.DateTimeFormat("pt-PT", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    timeZone: value.length === 10 ? "UTC" : "Europe/Lisbon",
-  }).format(date);
+  const key = value.length === 10 ? value : appointmentDateKey(value);
+  return key.split("-").reverse().join("/");
 }
 
 export function appointmentDateKey(value: string) {
@@ -104,4 +95,14 @@ export function formatMonthKey(value: string) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${value}-01T12:00:00Z`));
+}
+
+/** Converte exclusivamente uma data civil válida DD/MM/AAAA para ISO, sem alterar o fuso horário. */
+export function parsePtDate(value: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match || match[3] === "0000") return null;
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  const date = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== iso) return null;
+  return iso;
 }

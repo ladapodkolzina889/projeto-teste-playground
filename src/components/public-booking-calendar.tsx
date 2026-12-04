@@ -72,12 +72,14 @@ const statusClasses: Record<DayStatus, string> = {
 
 const legendOrder: DayStatus[] = ["available", "partial", "full", "closed", "holiday"];
 
-export function PublicBookingCalendar({ services }: { services: CalendarService[] }) {
+export function PublicBookingCalendar({ services, selectedServiceId, onServiceChange }: { services: CalendarService[]; selectedServiceId?: string; onServiceChange?: (id: string) => void }) {
   const hydrated = useHydrated();
   const { user, role } = useAuth();
   const fetchAvailability = useServerFn(getPublicAvailability);
   const fetchClosures = useServerFn(getPublicClosures);
-  const [serviceId, setServiceId] = useState("");
+  const [localServiceId, setLocalServiceId] = useState("");
+  const serviceId = selectedServiceId ?? localServiceId;
+  const setServiceId = onServiceChange ?? setLocalServiceId;
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
   const [focusedDay, setFocusedDay] = useState<string | null>(null);
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -208,7 +210,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
 
           <div className="mt-8 max-w-md">
             <Label htmlFor="agendar-servico" className="text-sm font-extrabold text-primary">
-              1. Serviço
+              Serviço
             </Label>
             <select
               id="agendar-servico"
@@ -260,7 +262,7 @@ export function PublicBookingCalendar({ services }: { services: CalendarService[
 
         <div className="min-w-0 rounded-3xl border bg-card p-4 shadow-xs sm:p-7">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-extrabold text-primary">2. Dia</h3>
+            <h3 className="text-sm font-extrabold text-primary">Data da consulta</h3>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"

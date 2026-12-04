@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PtDateInput } from "@/components/ui/pt-date-input";
+import { todayDateKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { savePet } from "@/lib/dashboard.functions";
@@ -142,7 +144,7 @@ export function PetFormDialog({ pet, onClose }: { pet: Pet | null; onClose: () =
             <Field label="Nome" id="pet-name"><Input id="pet-name" required maxLength={80} value={form.name} onChange={(e) => update("name", e.target.value)} /></Field>
             <Field label="Espécie" id="pet-species"><Input id="pet-species" required maxLength={80} placeholder="Cão, gato, coelho…" value={form.species} onChange={(e) => update("species", e.target.value)} /></Field>
             <Field label="Raça" id="pet-breed"><Input id="pet-breed" maxLength={120} value={form.breed} onChange={(e) => update("breed", e.target.value)} /></Field>
-            <Field label="Data de nascimento" id="pet-birth"><Input id="pet-birth" type="date" max={new Date().toISOString().slice(0, 10)} value={form.birthDate} onChange={(e) => update("birthDate", e.target.value)} /></Field>
+            <Field label="Data de nascimento" id="pet-birth"><PtDateInput id="pet-birth" max={todayDateKey()} value={form.birthDate} onValueChange={(value) => update("birthDate", value)} /></Field>
             <Field label="Peso (kg)" id="pet-weight"><Input id="pet-weight" type="number" min="0.01" max="1000" step="0.01" value={form.weight} onChange={(e) => update("weight", e.target.value)} /></Field>
             <Field label="Microchip" id="pet-chip"><Input id="pet-chip" maxLength={80} value={form.microchip} onChange={(e) => update("microchip", e.target.value)} /></Field>
           </div>

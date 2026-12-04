@@ -19,6 +19,7 @@ import { PetFormDialog, SectionHeading } from "@/components/client-pets";
 import { PetAvatar } from "@/components/pet-file";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PtDateInput } from "@/components/ui/pt-date-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { bookAppointment, getAvailableSlots, getDayClosure } from "@/lib/dashboard.functions";
@@ -206,7 +207,7 @@ export function ClientBooking({
             ) : null}
             <div className="max-w-xs">
               <Label htmlFor="booking-day">Data</Label>
-              <Input id="booking-day" className="mt-2" type="date" min={todayDateKey()} value={day} onChange={(event) => { setDay(event.target.value); setSlot(""); setSlotTaken(false); }} />
+              <PtDateInput id="booking-day" className="mt-2" min={todayDateKey()} value={day} onValueChange={(value) => { setDay(value); setSlot(""); setSlotTaken(false); }} />
             </div>
             {day && closure ? (
               <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/10 p-5 text-sm text-primary">

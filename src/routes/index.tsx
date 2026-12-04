@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -7,7 +8,6 @@ import {
   Bone,
   CalendarCheck,
   Check,
-  Clock3,
   HeartPulse,
   Home,
   Mail,
@@ -26,7 +26,11 @@ import {
 
 import { PublicBookingCalendar } from "@/components/public-booking-calendar";
 import { SiteHeader } from "@/components/site-header";
-import { Logo } from "@/components/logo";
+import { SiteFooter } from "@/components/site-footer";
+import { BackToTop } from "@/components/back-to-top";
+import { ServicesCarousel } from "@/components/services-carousel";
+import { useAuth } from "@/hooks/use-auth";
+import { destinationForRole } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { getPublicServices } from "@/lib/services.functions";
 
@@ -76,12 +80,19 @@ function serviceIcon(name: string): LucideIcon {
 function HomePage() {
   const { data: services } = useSuspenseQuery(servicesQuery);
   const bookingLink = { to: "/", hash: "agendar" } as const;
+  const [serviceId, setServiceId] = useState("");
+  const { user, role } = useAuth();
+  function chooseService(id: string) {
+    setServiceId(id);
+    document.getElementById("agendar")?.scrollIntoView({ block: "start" });
+    document.getElementById("agendar-servico")?.focus({ preventScroll: true });
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden">
+        <section id="inicio" className="relative scroll-mt-24 overflow-hidden">
           <div className="absolute inset-0 bg-grid opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
           <div className="absolute -right-32 top-16 size-96 rounded-full bg-highlight/20 blur-3xl" />
           <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
@@ -200,59 +211,11 @@ function HomePage() {
                 numa experiência simples e tranquila.
               </p>
             </div>
-            {services.length ? (
-              <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {services.map((service, index) => {
-                  const Icon = serviceIcon(service.name);
-                  return (
-                    <article
-                      key={service.id}
-                      className="group flex min-h-64 flex-col rounded-2xl border bg-card p-6 shadow-xs transition duration-300 hover:-translate-y-1 hover:border-secondary/60 hover:shadow-xl hover:shadow-primary/5"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="grid size-12 place-items-center rounded-xl bg-accent text-primary transition-colors group-hover:bg-secondary">
-                          <Icon className="size-6" />
-                        </span>
-                        <span className="text-xs font-extrabold text-primary/25">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                      </div>
-                      <h3 className="mt-6 text-lg font-extrabold leading-snug text-primary">
-                        {service.name}
-                      </h3>
-                      <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
-                        {service.description}
-                      </p>
-                      <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4">
-                        {service.duration_minutes ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary/70">
-                            <Clock3 className="size-3.5" /> {service.duration_minutes} min
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-                        {service.price !== null ? (
-                          <span className="rounded-full bg-highlight px-3 py-1 text-xs font-extrabold text-primary">
-                            {new Intl.NumberFormat("pt-PT", {
-                              style: "currency",
-                              currency: "EUR",
-                            }).format(service.price)}
-                          </span>
-                        ) : null}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="mt-12 rounded-2xl border bg-background p-8 text-center text-muted-foreground">
-                Os serviços serão apresentados aqui assim que estiverem disponíveis.
-              </p>
-            )}
+            <ServicesCarousel services={services} iconFor={serviceIcon} onChoose={chooseService} />
           </div>
         </section>
 
-        <PublicBookingCalendar services={services} />
+        <PublicBookingCalendar services={services} selectedServiceId={serviceId} onServiceChange={setServiceId} />
 
         <section id="contactos" className="scroll-mt-24 py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-primary md:grid-cols-[1fr_0.9fr]">
@@ -267,11 +230,22 @@ function HomePage() {
                 Fale connosco para esclarecer dúvidas ou criar a sua conta para acompanhar os
                 cuidados do seu animal.
               </p>
-              <Button asChild variant="secondary" size="lg" className="mt-8 rounded-full px-7">
-                <Link {...bookingLink}>
-                  Começar agora <ArrowUpRight />
-                </Link>
-              </Button>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {user ? (
+                  <Button asChild variant="secondary" size="lg" className="rounded-full px-7">
+                    <Link to={destinationForRole(role)}>Aceder à minha área <ArrowUpRight /></Link>
+                  </Button>
+                ) : (
+                  <>
+                    <Button asChild variant="secondary" size="lg" className="rounded-full px-7">
+                      <Link to="/registo">Criar conta <ArrowUpRight /></Link>
+                    </Button>
+                    <Button asChild variant="outline" size="lg" className="rounded-full border-white/70 bg-transparent px-7 text-white hover:bg-white/10 hover:text-white">
+                      <Link to="/auth">Entrar</Link>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="grid gap-6 bg-primary-foreground/5 p-8 sm:grid-cols-2 sm:p-12 md:grid-cols-1 lg:p-16">
               <ContactItem icon={Phone} label="Telefone" value="+351 210 000 000" />
@@ -282,38 +256,8 @@ function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t bg-muted">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
-          <div>
-            <Logo />
-            <p className="mt-5 max-w-sm text-sm leading-6 text-muted-foreground">
-              Cuidado veterinário próximo, atento e dedicado ao bem-estar do seu animal.
-            </p>
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-primary">Horário</h2>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li>Segunda a sexta · 09:00–19:00</li>
-              <li>Sábado · 09:00–13:00</li>
-              <li>Domingo · Encerrado</li>
-            </ul>
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-primary">Contactos</h2>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li>+351 210 000 000</li>
-              <li>geral@vitavet.pt</li>
-              <li>Lisboa, Portugal</li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <p>© 2026 VitaVet. Todos os direitos reservados.</p>
-            <p>Feito para quem os ama.</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
+      <BackToTop />
     </div>
   );
 }
